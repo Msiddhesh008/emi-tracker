@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050805" />
+    <title>EMI Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <p class="brand">EMI Tracker</p>
+          <p class="brand-sub" id="topbar-sub">All your dues, one place</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-back" hidden>Back</button>
+      </header>
+
+      <main>
+        <!-- Dashboard -->
+        <section id="view-dashboard" class="view">
+          <div class="hero-strip">
+            <h1>Bird’s-eye</h1>
+            <p>Track Axio, IDFC, Snapmint and every other EMI in one view.</p>
+          </div>
+
+          <div class="summary-grid" id="summary-grid">
+            <div class="summary-tile">
+              <span class="label">Pending total</span>
+              <strong id="sum-pending">₹0</strong>
+            </div>
+            <div class="summary-tile">
+              <span class="label">Total paid</span>
+              <strong id="sum-paid">₹0</strong>
+            </div>
+            <div class="summary-tile">
+              <span class="label">Active loans</span>
+              <strong id="sum-loans">0</strong>
+            </div>
+            <div class="summary-tile summary-tile-wide">
+              <span class="label">Next deduction</span>
+              <strong id="sum-next">—</strong>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>Your EMIs</h2>
+            <button type="button" class="btn btn-primary" id="btn-add">Add EMI</button>
+          </div>
+
+          <div class="data-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export">Export JSON</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-import">Import JSON</button>
+            <input
+              type="file"
+              id="import-file"
+              accept="application/json,.json"
+              hidden
+            />
+          </div>
+          <p class="data-status" id="data-status" hidden></p>
+
+          <div id="loan-list" class="loan-list"></div>
+          <p class="empty-state" id="empty-loans" hidden>
+            No EMIs yet. Add your first loan to see pending dues here.
+          </p>
+        </section>
+
+        <!-- Add / Edit -->
+        <section id="view-form" class="view" hidden>
+          <div class="hero-strip">
+            <h1 id="form-title">Add EMI</h1>
+            <p>Enter amount, interest, and tenure — monthly EMI is calculated for you.</p>
+          </div>
+
+          <form id="loan-form" class="loan-form" novalidate>
+            <input type="hidden" id="loan-id" value="" />
+
+            <label class="field">
+              <span>Lender / app</span>
+              <input
+                type="text"
+                id="lender"
+                name="lender"
+                placeholder="e.g. Axio, IDFC, Snapmint, Amazon"
+                required
+                autocomplete="organization"
+              />
+            </label>
+
+            <label class="field">
+              <span>Total amount (₹)</span>
+              <input
+                type="number"
+                id="principal"
+                name="principal"
+                min="0.01"
+                step="0.01"
+                placeholder="3566.17"
+                required
+              />
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Interest % / year</span>
+                <input
+                  type="number"
+                  id="annualRate"
+                  name="annualRate"
+                  min="0"
+                  step="0.01"
+                  placeholder="24"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span>Tenure (months)</span>
+                <input
+                  type="number"
+                  id="tenureMonths"
+                  name="tenureMonths"
+                  min="1"
+                  step="1"
+                  placeholder="6"
+                  required
+                />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Deduction day</span>
+                <input
+                  type="number"
+                  id="deductionDay"
+                  name="deductionDay"
+                  min="1"
+                  max="28"
+                  step="1"
+                  placeholder="5"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span>First due date</span>
+                <input type="date" id="startDate" name="startDate" required />
+              </label>
+            </div>
+
+            <div class="emi-preview" id="emi-preview" aria-live="polite">
+              <span class="label">Monthly EMI (auto)</span>
+              <strong id="emi-preview-value">—</strong>
+              <p class="emi-preview-note" id="emi-preview-note"></p>
+            </div>
+
+            <p class="form-error" id="form-error" hidden></p>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="btn-cancel-form">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="btn-save">Save EMI</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Detail -->
+        <section id="view-detail" class="view" hidden>
+          <div class="hero-strip">
+            <h1 id="detail-lender">Loan</h1>
+            <p id="detail-meta">—</p>
+          </div>
+
+          <div class="summary-grid" id="detail-summary">
+            <div class="summary-tile">
+              <span class="label">Monthly EMI</span>
+              <strong id="detail-emi">₹0</strong>
+            </div>
+            <div class="summary-tile">
+              <span class="label">Pending amount</span>
+              <strong id="detail-pending">₹0</strong>
+            </div>
+            <div class="summary-tile">
+              <span class="label">Paid amount</span>
+              <strong id="detail-paid">₹0</strong>
+            </div>
+            <div class="summary-tile">
+              <span class="label">Pending tenure</span>
+              <strong id="detail-tenure">0 mo</strong>
+            </div>
+            <div class="summary-tile summary-tile-wide">
+              <span class="label">Next due</span>
+              <strong id="detail-next">—</strong>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>All dues</h2>
+            <div class="detail-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-loan">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btn-delete-loan">Delete</button>
+            </div>
+          </div>
+
+          <div id="dues-list" class="dues-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

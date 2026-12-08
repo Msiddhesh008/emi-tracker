@@ -1,0 +1,776 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "emi-tracker-loans";
+
+  /** @typedef {{
+   *  installmentNo: number,
+   *  dueDate: string,
+   *  emi: number,
+   *  principalComponent: number,
+   *  interestComponent: number,
+   *  balance: number,
+   *  paid: boolean
+   * }} ScheduleItem */
+
+  /** @typedef {{
+   *  id: string,
+   *  lender: string,
+   *  principal: number,
+   *  annualRate: number,
+   *  tenureMonths: number,
+   *  deductionDay: number,
+   *  startDate: string,
+   *  emiAmount: number,
+   *  schedule: ScheduleItem[]
+   * }} Loan */
+
+  const els = {
+    viewDashboard: document.getElementById("view-dashboard"),
+    viewForm: document.getElementById("view-form"),
+    viewDetail: document.getElementById("view-detail"),
+    btnBack: document.getElementById("btn-back"),
+    topbarSub: document.getElementById("topbar-sub"),
+    sumPending: document.getElementById("sum-pending"),
+    sumPaid: document.getElementById("sum-paid"),
+    sumLoans: document.getElementById("sum-loans"),
+    sumNext: document.getElementById("sum-next"),
+    loanList: document.getElementById("loan-list"),
+    emptyLoans: document.getElementById("empty-loans"),
+    btnAdd: document.getElementById("btn-add"),
+    btnExport: document.getElementById("btn-export"),
+    btnImport: document.getElementById("btn-import"),
+    importFile: document.getElementById("import-file"),
+    dataStatus: document.getElementById("data-status"),
+    formTitle: document.getElementById("form-title"),
+    loanForm: document.getElementById("loan-form"),
+    loanId: document.getElementById("loan-id"),
+    lender: document.getElementById("lender"),
+    principal: document.getElementById("principal"),
+    annualRate: document.getElementById("annualRate"),
+    tenureMonths: document.getElementById("tenureMonths"),
+    deductionDay: document.getElementById("deductionDay"),
+    startDate: document.getElementById("startDate"),
+    emiPreviewValue: document.getElementById("emi-preview-value"),
+    emiPreviewNote: document.getElementById("emi-preview-note"),
+    formError: document.getElementById("form-error"),
+    btnCancelForm: document.getElementById("btn-cancel-form"),
+    detailLender: document.getElementById("detail-lender"),
+    detailMeta: document.getElementById("detail-meta"),
+    detailEmi: document.getElementById("detail-emi"),
+    detailPending: document.getElementById("detail-pending"),
+    detailPaid: document.getElementById("detail-paid"),
+    detailTenure: document.getElementById("detail-tenure"),
+    detailNext: document.getElementById("detail-next"),
+    duesList: document.getElementById("dues-list"),
+    btnEditLoan: document.getElementById("btn-edit-loan"),
+    btnDeleteLoan: document.getElementById("btn-delete-loan"),
+  };
+
+  /** @type {Loan[]} */
+  let loans = [];
+  /** @type {string | null} */
+  let activeLoanId = null;
+  /** @type {"dashboard" | "form" | "detail"} */
+  let currentView = "dashboard";
+
+  // —— Money / date helpers ——
+
+  function round2(n) {
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+
+  function formatINR(amount) {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(Math.round(amount));
+  }
+
+  function formatINRExact(amount) {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+
+  function formatDate(iso) {
+    const d = parseISODate(iso);
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(d);
+  }
+
+  function parseISODate(iso) {
+    const [y, m, day] = iso.split("-").map(Number);
+    return new Date(y, m - 1, day);
+  }
+
+  function toISODate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function todayISO() {
+    return toISODate(new Date());
+  }
+
+  function uid() {
+    return `loan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  // —— EMI math (auto-calculated reducing balance) ——
+
+  /**
+   * @param {number} principal
+   * @param {number} annualRate percent
+   * @param {number} tenureMonths
+   */
+  function calculateEmi(principal, annualRate, tenureMonths) {
+    if (!principal || !tenureMonths || principal <= 0 || tenureMonths <= 0) return 0;
+    if (!annualRate || annualRate <= 0) return round2(principal / tenureMonths);
+    const r = annualRate / 12 / 100;
+    const factor = Math.pow(1 + r, tenureMonths);
+    return round2((principal * r * factor) / (factor - 1));
+  }
+
+  /**
+   * @param {string} startDateISO
+   * @param {number} deductionDay
+   * @param {number} monthOffset
+   */
+  function dueDateForInstallment(startDateISO, deductionDay, monthOffset) {
+    const start = parseISODate(startDateISO);
+    const day = Math.min(Math.max(1, deductionDay), 28);
+    const year = start.getFullYear();
+    const month = start.getMonth() + monthOffset;
+    return toISODate(new Date(year, month, day));
+  }
+
+  /**
+   * @param {number} principal
+   * @param {number} annualRate
+   * @param {number} tenureMonths
+   * @param {number} deductionDay
+   * @param {string} startDateISO
+   * @param {ScheduleItem[] | null} previousSchedule
+   */
+  function buildSchedule(
+    principal,
+    annualRate,
+    tenureMonths,
+    deductionDay,
+    startDateISO,
+    previousSchedule = null
+  ) {
+    const emi = calculateEmi(principal, annualRate, tenureMonths);
+    const r = annualRate > 0 ? annualRate / 12 / 100 : 0;
+    /** @type {Map<number, boolean>} */
+    const paidMap = new Map();
+    if (previousSchedule) {
+      for (const item of previousSchedule) {
+        paidMap.set(item.installmentNo, Boolean(item.paid));
+      }
+    }
+
+    /** @type {ScheduleItem[]} */
+    const schedule = [];
+    let balance = round2(principal);
+
+    for (let i = 1; i <= tenureMonths; i++) {
+      const interestComponent = round2(balance * r);
+      let principalComponent = round2(emi - interestComponent);
+      let payment = emi;
+
+      if (i === tenureMonths || principalComponent > balance) {
+        principalComponent = round2(balance);
+        payment = round2(principalComponent + interestComponent);
+      }
+
+      balance = round2(Math.max(0, balance - principalComponent));
+
+      schedule.push({
+        installmentNo: i,
+        dueDate: dueDateForInstallment(startDateISO, deductionDay, i - 1),
+        emi: payment,
+        principalComponent,
+        interestComponent,
+        balance,
+        paid: paidMap.get(i) === true,
+      });
+    }
+
+    return { emiAmount: emi, schedule };
+  }
+
+  // —— Derived loan stats ——
+
+  /** @param {Loan} loan */
+  function getPendingAmount(loan) {
+    return round2(
+      loan.schedule.filter((s) => !s.paid).reduce((sum, s) => sum + s.emi, 0)
+    );
+  }
+
+  /** @param {Loan} loan */
+  function getPaidAmount(loan) {
+    return round2(
+      loan.schedule.filter((s) => s.paid).reduce((sum, s) => sum + s.emi, 0)
+    );
+  }
+
+  /** @param {Loan} loan */
+  function getPendingTenure(loan) {
+    return loan.schedule.filter((s) => !s.paid).length;
+  }
+
+  /** @param {Loan} loan */
+  function getNextDue(loan) {
+    const unpaid = loan.schedule.filter((s) => !s.paid);
+    if (!unpaid.length) return null;
+    return unpaid.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  }
+
+  /** @param {Loan} loan */
+  function getPaidCount(loan) {
+    return loan.schedule.filter((s) => s.paid).length;
+  }
+
+  /** @param {Loan} loan */
+  function isLoanActive(loan) {
+    return getPendingTenure(loan) > 0;
+  }
+
+  // —— Storage ——
+
+  function loadLoans() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed;
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLoans() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+  }
+
+  /** @param {string} id */
+  function findLoan(id) {
+    return loans.find((l) => l.id === id) || null;
+  }
+
+  // —— Views ——
+
+  /** @param {"dashboard" | "form" | "detail"} view */
+  function showView(view) {
+    currentView = view;
+    els.viewDashboard.hidden = view !== "dashboard";
+    els.viewForm.hidden = view !== "form";
+    els.viewDetail.hidden = view !== "detail";
+    els.btnBack.hidden = view === "dashboard";
+
+    if (view === "dashboard") {
+      els.topbarSub.textContent = "All your dues, one place";
+      renderDashboard();
+    } else if (view === "form") {
+      els.topbarSub.textContent = els.loanId.value ? "Edit loan" : "New loan";
+    } else {
+      els.topbarSub.textContent = "Dues & payments";
+    }
+  }
+
+  function renderDashboard() {
+    const active = loans.filter(isLoanActive);
+    const pendingTotal = loans.reduce((sum, l) => sum + getPendingAmount(l), 0);
+    const paidTotal = loans.reduce((sum, l) => sum + getPaidAmount(l), 0);
+    els.sumPending.textContent = formatINR(pendingTotal);
+    els.sumPaid.textContent = formatINR(paidTotal);
+    els.sumLoans.textContent = String(active.length);
+
+    /** @type {{ lender: string, dueDate: string, emi: number }[]} */
+    const nextItems = [];
+    for (const loan of loans) {
+      const next = getNextDue(loan);
+      if (next) {
+        nextItems.push({
+          lender: loan.lender,
+          dueDate: next.dueDate,
+          emi: next.emi,
+        });
+      }
+    }
+    nextItems.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+    if (nextItems.length) {
+      const n = nextItems[0];
+      els.sumNext.textContent = `${formatDate(n.dueDate)} · ${n.lender} · ${formatINR(n.emi)}`;
+    } else {
+      els.sumNext.textContent = "No upcoming dues";
+    }
+
+    els.loanList.innerHTML = "";
+    const sorted = loans.slice().sort((a, b) => {
+      const na = getNextDue(a);
+      const nb = getNextDue(b);
+      if (!na && !nb) return a.lender.localeCompare(b.lender);
+      if (!na) return 1;
+      if (!nb) return -1;
+      return na.dueDate.localeCompare(nb.dueDate);
+    });
+
+    els.emptyLoans.hidden = sorted.length > 0;
+
+    for (const loan of sorted) {
+      const pending = getPendingAmount(loan);
+      const paidAmount = getPaidAmount(loan);
+      const pendingTenure = getPendingTenure(loan);
+      const next = getNextDue(loan);
+      const paidCount = getPaidCount(loan);
+      const total = loan.tenureMonths;
+      const pct = total ? Math.round((paidCount / total) * 100) : 0;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "loan-card";
+      btn.dataset.id = loan.id;
+      btn.innerHTML = `
+        <div class="loan-card-top">
+          <h3>${escapeHtml(loan.lender)}</h3>
+          <span class="emi-chip">${formatINR(loan.emiAmount)}/mo</span>
+        </div>
+        <div class="loan-card-stats">
+          <div>
+            <span>Pending</span>
+            <strong>${formatINR(pending)}</strong>
+          </div>
+          <div>
+            <span>Paid</span>
+            <strong>${formatINR(paidAmount)}</strong>
+          </div>
+          <div>
+            <span>Left</span>
+            <strong>${pendingTenure} / ${total} mo</strong>
+          </div>
+          <div>
+            <span>Next due</span>
+            <strong>${next ? formatDate(next.dueDate) : "Done"}</strong>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="progress-label">${paidCount} of ${total} paid (${pct}%) · day ${loan.deductionDay}${ordinal(loan.deductionDay)}</div>
+        </div>
+      `;
+      btn.addEventListener("click", () => openDetail(loan.id));
+      els.loanList.appendChild(btn);
+    }
+  }
+
+  /** @param {string} id */
+  function openDetail(id) {
+    activeLoanId = id;
+    const loan = findLoan(id);
+    if (!loan) {
+      showView("dashboard");
+      return;
+    }
+    renderDetail(loan);
+    showView("detail");
+  }
+
+  /** @param {Loan} loan */
+  function renderDetail(loan) {
+    const pending = getPendingAmount(loan);
+    const paidAmount = getPaidAmount(loan);
+    const pendingTenure = getPendingTenure(loan);
+    const next = getNextDue(loan);
+
+    els.detailLender.textContent = loan.lender;
+    els.detailMeta.textContent = `${formatINRExact(loan.principal)} @ ${loan.annualRate}% · ${loan.tenureMonths} months · day ${loan.deductionDay}`;
+    els.detailEmi.textContent = formatINRExact(loan.emiAmount);
+    els.detailPending.textContent = formatINRExact(pending);
+    els.detailPaid.textContent = formatINRExact(paidAmount);
+    els.detailTenure.textContent = `${pendingTenure} mo`;
+    els.detailNext.textContent = next ? formatDate(next.dueDate) : "All paid";
+
+    els.duesList.innerHTML = "";
+    for (const item of loan.schedule) {
+      const row = document.createElement("div");
+      row.className = `due-row${item.paid ? " is-paid" : ""}`;
+      row.innerHTML = `
+        <div class="due-main">
+          <h3>#${item.installmentNo} · ${formatDate(item.dueDate)}</h3>
+          <p>${formatINRExact(item.emi)} · Int ${formatINRExact(item.interestComponent)} · Prin ${formatINRExact(item.principalComponent)} · Bal ${formatINRExact(item.balance)}${item.paid ? " · Paid" : ""}</p>
+        </div>
+        <button type="button" class="due-toggle" data-no="${item.installmentNo}">
+          ${item.paid ? "Mark unpaid" : "Mark paid"}
+        </button>
+      `;
+      row.querySelector(".due-toggle")?.addEventListener("click", () => {
+        togglePaid(loan.id, item.installmentNo);
+      });
+      els.duesList.appendChild(row);
+    }
+  }
+
+  /**
+   * @param {string} loanId
+   * @param {number} installmentNo
+   */
+  function togglePaid(loanId, installmentNo) {
+    const loan = findLoan(loanId);
+    if (!loan) return;
+    const item = loan.schedule.find((s) => s.installmentNo === installmentNo);
+    if (!item) return;
+    item.paid = !item.paid;
+    saveLoans();
+    renderDetail(loan);
+  }
+
+  function openAddForm() {
+    activeLoanId = null;
+    els.formTitle.textContent = "Add EMI";
+    els.loanForm.reset();
+    els.loanId.value = "";
+    els.formError.hidden = true;
+    els.startDate.value = todayISO();
+    els.deductionDay.value = "5";
+    updateEmiPreview();
+    showView("form");
+  }
+
+  /** @param {string} id */
+  function openEditForm(id) {
+    const loan = findLoan(id);
+    if (!loan) return;
+    activeLoanId = id;
+    els.formTitle.textContent = "Edit EMI";
+    els.loanId.value = loan.id;
+    els.lender.value = loan.lender;
+    els.principal.value = String(loan.principal);
+    els.annualRate.value = String(loan.annualRate);
+    els.tenureMonths.value = String(loan.tenureMonths);
+    els.deductionDay.value = String(loan.deductionDay);
+    els.startDate.value = loan.startDate;
+    els.formError.hidden = true;
+    updateEmiPreview();
+    showView("form");
+  }
+
+  function updateEmiPreview() {
+    const principal = Number(els.principal.value);
+    const annualRate = Number(els.annualRate.value);
+    const tenureMonths = Number(els.tenureMonths.value);
+    const deductionDay = Number(els.deductionDay.value) || 1;
+    const startDate = els.startDate.value || todayISO();
+
+    if (
+      !(principal > 0) ||
+      !(tenureMonths >= 1) ||
+      els.annualRate.value === "" ||
+      !(annualRate >= 0)
+    ) {
+      els.emiPreviewValue.textContent = "—";
+      els.emiPreviewNote.textContent =
+        "Enter amount, interest %, and tenure — EMI updates automatically.";
+      return;
+    }
+
+    const { emiAmount, schedule } = buildSchedule(
+      principal,
+      annualRate,
+      tenureMonths,
+      deductionDay,
+      startDate
+    );
+    const totalPayable = round2(schedule.reduce((sum, row) => sum + row.emi, 0));
+    els.emiPreviewValue.textContent = formatINRExact(emiAmount);
+    els.emiPreviewNote.textContent = `${tenureMonths} dues · total payable ${formatINRExact(totalPayable)} (amount + interest).`;
+  }
+
+  function readFormValues() {
+    const lender = els.lender.value.trim();
+    const principal = Number(els.principal.value);
+    const annualRate = Number(els.annualRate.value);
+    const tenureMonths = Number(els.tenureMonths.value);
+    const deductionDay = Number(els.deductionDay.value);
+    const startDate = els.startDate.value;
+
+    if (!lender) return { error: "Enter a lender or app name." };
+    if (!(principal > 0)) return { error: "Enter a valid total amount." };
+    if (els.annualRate.value === "" || !(annualRate >= 0)) {
+      return { error: "Enter interest % per year (0 is allowed)." };
+    }
+    if (!(tenureMonths >= 1) || !Number.isInteger(tenureMonths)) {
+      return { error: "Tenure must be a whole number of months." };
+    }
+    if (!(deductionDay >= 1 && deductionDay <= 28) || !Number.isInteger(deductionDay)) {
+      return { error: "Deduction day must be between 1 and 28." };
+    }
+    if (!startDate) return { error: "Pick the first due date." };
+
+    return {
+      lender,
+      principal: round2(principal),
+      annualRate,
+      tenureMonths,
+      deductionDay,
+      startDate,
+    };
+  }
+
+  /** @param {SubmitEvent} e */
+  function onFormSubmit(e) {
+    e.preventDefault();
+    const values = readFormValues();
+    if ("error" in values && values.error) {
+      els.formError.textContent = values.error;
+      els.formError.hidden = false;
+      return;
+    }
+
+    const {
+      lender,
+      principal,
+      annualRate,
+      tenureMonths,
+      deductionDay,
+      startDate,
+    } = /** @type {{ lender: string, principal: number, annualRate: number, tenureMonths: number, deductionDay: number, startDate: string }} */ (
+      values
+    );
+
+    const existingId = els.loanId.value || null;
+    const previous = existingId ? findLoan(existingId) : null;
+    const { emiAmount, schedule } = buildSchedule(
+      principal,
+      annualRate,
+      tenureMonths,
+      deductionDay,
+      startDate,
+      previous?.schedule ?? null
+    );
+
+    /** @type {Loan} */
+    const loan = {
+      id: previous?.id || uid(),
+      lender,
+      principal,
+      annualRate,
+      tenureMonths,
+      deductionDay,
+      startDate,
+      emiAmount,
+      schedule,
+    };
+
+    if (previous) {
+      loans = loans.map((l) => (l.id === previous.id ? loan : l));
+    } else {
+      loans.push(loan);
+    }
+
+    saveLoans();
+    openDetail(loan.id);
+  }
+
+  function deleteActiveLoan() {
+    if (!activeLoanId) return;
+    const loan = findLoan(activeLoanId);
+    if (!loan) return;
+    const ok = window.confirm(`Delete “${loan.lender}” and all its dues?`);
+    if (!ok) return;
+    loans = loans.filter((l) => l.id !== activeLoanId);
+    activeLoanId = null;
+    saveLoans();
+    showView("dashboard");
+  }
+
+  // —— JSON export / import ——
+
+  /**
+   * @param {string} message
+   * @param {boolean} [isError]
+   */
+  function setDataStatus(message, isError = false) {
+    els.dataStatus.hidden = !message;
+    els.dataStatus.textContent = message;
+    els.dataStatus.classList.toggle("is-error", Boolean(isError));
+  }
+
+  function exportLoansJson() {
+    const payload = {
+      app: "emi-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      loans,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `emi-tracker-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setDataStatus(`Exported ${loans.length} loan(s) to JSON.`);
+  }
+
+  /**
+   * @param {unknown} data
+   * @returns {Loan[] | null}
+   */
+  function parseImportPayload(data) {
+    /** @type {unknown} */
+    let list = null;
+    if (Array.isArray(data)) {
+      list = data;
+    } else if (data && typeof data === "object" && Array.isArray(/** @type {{ loans?: unknown }} */ (data).loans)) {
+      list = /** @type {{ loans: unknown }} */ (data).loans;
+    }
+    if (!Array.isArray(list)) return null;
+
+    /** @type {Loan[]} */
+    const normalized = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") return null;
+      const loan = /** @type {Partial<Loan>} */ (item);
+      if (
+        typeof loan.id !== "string" ||
+        typeof loan.lender !== "string" ||
+        typeof loan.principal !== "number" ||
+        !Array.isArray(loan.schedule)
+      ) {
+        return null;
+      }
+      normalized.push(/** @type {Loan} */ (loan));
+    }
+    return normalized;
+  }
+
+  /** @param {Event} event */
+  function onImportFileChange(event) {
+    const input = /** @type {HTMLInputElement} */ (event.target);
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setDataStatus("Could not read that file.", true);
+    };
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const imported = parseImportPayload(parsed);
+        if (!imported) {
+          setDataStatus(
+            "Invalid backup. Need a loans array with id, lender, principal, and schedule.",
+            true
+          );
+          return;
+        }
+        const ok = window.confirm(
+          `Replace all current EMIs with this backup (${imported.length} loan(s))?`
+        );
+        if (!ok) {
+          setDataStatus("Import cancelled.");
+          return;
+        }
+        loans = imported;
+        activeLoanId = null;
+        saveLoans();
+        setDataStatus(`Imported ${imported.length} loan(s). Data saved to this browser.`);
+        showView("dashboard");
+      } catch {
+        setDataStatus("Invalid JSON file.", true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // —— Utils ——
+
+  /** @param {string} str */
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /** @param {number} n */
+  function ordinal(n) {
+    const v = n % 100;
+    if (v >= 11 && v <= 13) return "th";
+    switch (n % 10) {
+      case 1:
+        return "st";
+      case 2:
+        return "nd";
+      case 3:
+        return "rd";
+      default:
+        return "th";
+    }
+  }
+
+  // —— Events ——
+
+  els.btnAdd.addEventListener("click", openAddForm);
+  els.btnCancelForm.addEventListener("click", () => {
+    if (activeLoanId && findLoan(activeLoanId)) {
+      openDetail(activeLoanId);
+    } else {
+      showView("dashboard");
+    }
+  });
+  els.btnBack.addEventListener("click", () => {
+    if (currentView === "form" && activeLoanId && findLoan(activeLoanId)) {
+      openDetail(activeLoanId);
+      return;
+    }
+    showView("dashboard");
+  });
+  els.loanForm.addEventListener("submit", onFormSubmit);
+  els.btnEditLoan.addEventListener("click", () => {
+    if (activeLoanId) openEditForm(activeLoanId);
+  });
+  els.btnDeleteLoan.addEventListener("click", deleteActiveLoan);
+  els.btnExport.addEventListener("click", exportLoansJson);
+  els.btnImport.addEventListener("click", () => els.importFile.click());
+  els.importFile.addEventListener("change", onImportFileChange);
+
+  for (const input of [
+    els.principal,
+    els.annualRate,
+    els.tenureMonths,
+    els.deductionDay,
+    els.startDate,
+  ]) {
+    input.addEventListener("input", updateEmiPreview);
+  }
+
+  // —— Boot ——
+
+  loans = loadLoans();
+  showView("dashboard");
+})();
