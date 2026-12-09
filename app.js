@@ -2,6 +2,83 @@
   "use strict";
 
   const STORAGE_KEY = "emi-tracker-loans";
+  const EXPENSES_KEY = "emi-tracker-expenses";
+  const BUDGET_KEY = "emi-tracker-budget";
+  const CUSTOM_CATS_KEY = "emi-tracker-categories";
+  const ACCENT_KEY = "emi-tracker-accent";
+  const THEME_KEY = "emi-tracker-theme";
+
+  const EXPENSE_CATEGORIES = {
+    food: "Food",
+    transport: "Transport",
+    shopping: "Shopping",
+    bills: "Bills",
+    health: "Health",
+    entertainment: "Fun",
+    other: "Other",
+    salary: "Salary",
+    freelance: "Freelance",
+    invest: "Returns",
+    refund: "Refund",
+    gift_in: "Bonus",
+  };
+
+  const DEFAULT_CAT_ICONS = {
+    food: "utensils",
+    transport: "car",
+    shopping: "bag",
+    bills: "receipt",
+    health: "heart",
+    entertainment: "film",
+    other: "tag",
+    salary: "briefcase",
+    freelance: "wallet",
+    invest: "trending",
+    refund: "banknote",
+    gift_in: "gift",
+  };
+
+  const CATEGORY_ICONS = {
+    utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />',
+    car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 17a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0M5 17h10" />',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0" />',
+    receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M8 7h8M8 11h8M8 15h5" />',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />',
+    film: '<rect x="2" y="2" width="20" height="20" rx="2.5" /><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 7h5M17 17h5" />',
+    tag: '<path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41Z" /><circle cx="7" cy="7" r="1.2" />',
+    coffee: '<path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" /><path d="M6 2v3M10 2v3M14 2v3" />',
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1Z" />',
+    fuel: '<path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M6 10h6M15 11h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2v-8l-3-3" />',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" />',
+    phone: '<rect x="5" y="2" width="14" height="20" rx="2.5" /><path d="M12 18h.01" />',
+    dumbbell: '<path d="m6.5 6.5 11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7" />',
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2Z" />',
+    music: '<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />',
+    briefcase: '<rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />',
+    banknote: '<rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" />',
+    trending: '<path d="m22 7-8.5 8.5-5-5L2 17" /><path d="M16 7h6v6" />',
+    zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />',
+    wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />',
+    tv: '<rect x="2" y="7" width="20" height="15" rx="2" /><path d="m17 2-5 5-5-5" />',
+    shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z" />',
+    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />',
+    graduation: '<path d="M22 10v6M2 10l10-5 10 5-10 5Z" /><path d="M6 12v5c3 3 9 3 12 0v-5" />',
+    paw: '<circle cx="11" cy="4" r="2" /><circle cx="18" cy="8" r="2" /><circle cx="20" cy="16" r="2" /><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />',
+    sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />',
+  };
+
+  function getCategoryIconKey(id) {
+    if (DEFAULT_CAT_ICONS[id]) return DEFAULT_CAT_ICONS[id];
+    const custom = customCategories.find((c) => c.id === id);
+    return custom && CATEGORY_ICONS[custom.icon] ? custom.icon : "tag";
+  }
+
+  function renderCatIconSvg(iconKey, cls = "cat-pill-icon") {
+    const paths = CATEGORY_ICONS[iconKey] || CATEGORY_ICONS.tag;
+    return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+  }
 
   /** @typedef {{
    *  installmentNo: number,
@@ -29,19 +106,76 @@
     viewDashboard: document.getElementById("view-dashboard"),
     viewSchedule: document.getElementById("view-schedule"),
     viewLoans: document.getElementById("view-loans"),
+    viewExpenses: document.getElementById("view-expenses"),
+    viewExpenseForm: document.getElementById("view-expense-form"),
     viewForm: document.getElementById("view-form"),
     viewDetail: document.getElementById("view-detail"),
+    viewSettings: document.getElementById("view-settings"),
     btnBack: document.getElementById("btn-back"),
     btnInstall: document.getElementById("btn-install"),
     topbarSub: document.getElementById("topbar-sub"),
     dockHome: document.getElementById("dock-home"),
-    dockSchedule: document.getElementById("dock-schedule"),
+    dockExpenses: document.getElementById("dock-expenses"),
     dockAdd: document.getElementById("dock-add"),
-    dockLoans: document.getElementById("dock-loans"),
-    dockBackup: document.getElementById("dock-backup"),
+    dockSchedule: document.getElementById("dock-schedule"),
+    dockSettings: document.getElementById("dock-settings"),
+    btnLoansSchedule: document.getElementById("btn-loans-schedule"),
+    addChooserSheet: document.getElementById("add-chooser-sheet"),
+    btnCloseChooser: document.getElementById("btn-close-chooser"),
+    btnChooseExpense: document.getElementById("btn-choose-expense"),
+    btnChooseEmi: document.getElementById("btn-choose-emi"),
+    homeExpenseCard: document.getElementById("home-expense-card"),
+    homeExpMonth: document.getElementById("home-exp-month"),
+    homeExpTotal: document.getElementById("home-exp-total"),
+    homeExpPill: document.getElementById("home-exp-pill"),
+    homeExpBar: document.getElementById("home-exp-bar"),
+    homeExpSub: document.getElementById("home-exp-sub"),
+    expMonthLabel: document.getElementById("exp-month-label"),
+    expTotal: document.getElementById("exp-total"),
+    btnSetBudget: document.getElementById("btn-set-budget"),
+    expBudgetLabel: document.getElementById("exp-budget-label"),
+    expBudgetPct: document.getElementById("exp-budget-pct"),
+    expBudgetBar: document.getElementById("exp-budget-bar"),
+    expBudgetRemaining: document.getElementById("exp-budget-remaining"),
+    expIncomeSummary: document.getElementById("exp-income-summary"),
+    expTypeToggle: document.getElementById("exp-type-toggle"),
+    btnExpPrev: document.getElementById("btn-exp-prev"),
+    btnExpNext: document.getElementById("btn-exp-next"),
+    expMonthCurrent: document.getElementById("exp-month-current"),
+    expCatFilters: document.getElementById("exp-cat-filters"),
+    expDailyReadout: document.getElementById("exp-daily-readout"),
+    expenseDailyChart: document.getElementById("expense-daily-chart"),
+    expenseCategoryChart: document.getElementById("expense-category-chart"),
+    expenseList: document.getElementById("expense-list"),
+    emptyExpenses: document.getElementById("empty-expenses"),
+    expenseForm: document.getElementById("expense-form"),
+    expFormTitle: document.getElementById("exp-form-title"),
+    expenseId: document.getElementById("expense-id"),
+    expAmount: document.getElementById("exp-amount"),
+    expQuickAmounts: document.getElementById("exp-quick-amounts"),
+    expFormCats: document.getElementById("exp-form-cats"),
+    addCatSheet: document.getElementById("add-cat-sheet"),
+    btnCloseCatSheet: document.getElementById("btn-close-cat-sheet"),
+    newCatInput: document.getElementById("new-cat-input"),
+    catIconGrid: document.getElementById("cat-icon-grid"),
+    btnSaveCat: document.getElementById("btn-save-cat"),
+    expFormModes: document.getElementById("exp-form-modes"),
+    expDate: document.getElementById("exp-date"),
+    expDateQuick: document.getElementById("exp-date-quick"),
+    btnToggleCal: document.getElementById("btn-toggle-cal"),
+    customCal: document.getElementById("custom-cal"),
+    btnCalPrev: document.getElementById("btn-cal-prev"),
+    btnCalNext: document.getElementById("btn-cal-next"),
+    calMonthLabel: document.getElementById("cal-month-label"),
+    calGrid: document.getElementById("cal-grid"),
+    expNote: document.getElementById("exp-note"),
+    expFormError: document.getElementById("exp-form-error"),
+    expSavedToast: document.getElementById("exp-saved-toast"),
+    btnDeleteExpense: document.getElementById("btn-delete-expense"),
+    btnCancelExpense: document.getElementById("btn-cancel-expense"),
+    themeToggle: document.getElementById("theme-toggle"),
+    accentPicker: document.getElementById("accent-picker"),
     loanFilters: document.getElementById("loan-filters"),
-    backupSheet: document.getElementById("backup-sheet"),
-    btnCloseSheet: document.getElementById("btn-close-sheet"),
     installSheet: document.getElementById("install-sheet"),
     btnCloseInstall: document.getElementById("btn-close-install"),
     sumTotal: document.getElementById("sum-total"),
@@ -113,6 +247,86 @@
 
   /** @type {Loan[]} */
   let loans = [];
+  let expenses = [];
+  let monthlyBudget = 0;
+  /** @type {{ id: string, label: string }[]} */
+  let customCategories = [];
+  let expenseMonthYM = todayISO().slice(0, 7);
+  let expenseCatFilter = "all";
+  let activeExpenseId = null;
+  let selectedExpType = "expense";
+  let selectedExpCat = "food";
+  let selectedExpMode = "upi";
+  let calViewYM = todayISO().slice(0, 7);
+
+  function loadCustomCategories() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CATS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((c) => c && typeof c.id === "string" && typeof c.label === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCustomCategories(list) {
+    try {
+      localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(list));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  function getAllCategories() {
+    const builtIn = Object.entries(EXPENSE_CATEGORIES).map(([id, label]) => ({ id, label }));
+    return [...builtIn, ...customCategories];
+  }
+
+  function getCategoryLabel(id) {
+    if (EXPENSE_CATEGORIES[id]) return EXPENSE_CATEGORIES[id];
+    const custom = customCategories.find((c) => c.id === id);
+    return custom ? custom.label : "Other";
+  }
+
+  function loadExpenses() {
+    try {
+      const raw = localStorage.getItem(EXPENSES_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveExpenses(list) {
+    try {
+      localStorage.setItem(EXPENSES_KEY, JSON.stringify(list));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  function loadBudget() {
+    try {
+      const n = Number(localStorage.getItem(BUDGET_KEY) || "0");
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveBudget(n) {
+    monthlyBudget = Number.isFinite(n) && n > 0 ? round2(n) : 0;
+    try {
+      localStorage.setItem(BUDGET_KEY, String(monthlyBudget));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
   /** @type {string | null} */
   let activeLoanId = null;
   /** @type {"dashboard" | "schedule" | "loans" | "form" | "detail"} */
@@ -485,7 +699,7 @@
         (p, i) => `
         <g class="chart-point" data-idx="${i}">
           <circle cx="${p.x}" cy="${p.y}" r="12" fill="transparent" class="chart-dot" />
-          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="#C2F92C" stroke="#0B0E0C" stroke-width="2" class="chart-dot-visible" />
+          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="var(--brand)" stroke="#0B0E0C" stroke-width="2" class="chart-dot-visible" />
         </g>`
       )
       .join("");
@@ -494,8 +708,8 @@
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="EMI paid per month line chart">
         <defs>
           <linearGradient id="neonArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#C2F92C" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="#C2F92C" stop-opacity="0" />
+            <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
           </linearGradient>
           <filter id="neonLineGlow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -512,7 +726,7 @@
         <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal / 2)}</text>
         <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
         ${areaPath ? `<path d="${areaPath}" fill="url(#neonArea)" />` : ""}
-        <path d="${linePath}" fill="none" stroke="#C2F92C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
+        <path d="${linePath}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
         ${xLabels}
         ${dots}
       </svg>
@@ -562,7 +776,9 @@
                 <span class="month-label">${formatMonthLabel(m.ym, false)}</span>
                 <span class="month-count">${countText}</span>
               </div>
-              <strong class="month-total">${formatINR(m.total)}</strong>
+              <div class="month-total-wrap">
+                <strong class="month-total">${formatINR(m.total)}</strong>
+              </div>
             </div>
             <ul class="month-items">${itemsHtml}</ul>
           </div>
@@ -635,28 +851,61 @@
 
   // —— Views ——
 
-  /** @param {"dashboard" | "schedule" | "loans" | "form" | "detail"} view */
+  /** @param {"dashboard" | "schedule" | "loans" | "expenses" | "expense-form" | "settings" | "form" | "detail"} view */
   function showView(view) {
+    if (currentView === "settings" && view !== "settings") {
+      stopQrScan();
+      if (els.qrBox) els.qrBox.hidden = true;
+      if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
+    }
     currentView = view;
     els.viewDashboard.hidden = view !== "dashboard";
     if (els.viewSchedule) els.viewSchedule.hidden = view !== "schedule";
     if (els.viewLoans) els.viewLoans.hidden = view !== "loans";
+    if (els.viewExpenses) els.viewExpenses.hidden = view !== "expenses";
+    if (els.viewExpenseForm) els.viewExpenseForm.hidden = view !== "expense-form";
+    if (els.viewSettings) els.viewSettings.hidden = view !== "settings";
     els.viewForm.hidden = view !== "form";
     els.viewDetail.hidden = view !== "detail";
-    if (els.btnBack) els.btnBack.hidden = view === "dashboard" || view === "schedule" || view === "loans";
+    if (els.btnBack) {
+      els.btnBack.hidden =
+        view === "dashboard" ||
+        view === "expenses" ||
+        view === "loans" ||
+        view === "settings";
+    }
     els.dockHome?.classList.toggle("is-active", view === "dashboard");
-    els.dockSchedule?.classList.toggle("is-active", view === "schedule");
-    els.dockLoans?.classList.toggle("is-active", view === "loans" || view === "detail");
+    els.dockExpenses?.classList.toggle("is-active", view === "expenses" || view === "expense-form");
+    els.dockSchedule?.classList.toggle(
+      "is-active",
+      view === "schedule" || view === "loans" || view === "detail"
+    );
+    els.dockSettings?.classList.toggle("is-active", view === "settings");
 
     if (view === "dashboard") {
       if (els.topbarSub) els.topbarSub.textContent = "All your dues, one place";
       renderDashboard();
+    } else if (view === "expenses") {
+      if (els.topbarSub) els.topbarSub.textContent = "Daily expenses";
+      renderExpensesView();
     } else if (view === "schedule") {
       if (els.topbarSub) els.topbarSub.textContent = "Upcoming schedule";
       renderMonthlyDeductions();
     } else if (view === "loans") {
       if (els.topbarSub) els.topbarSub.textContent = "Your EMIs";
       renderLoansList();
+    } else if (view === "settings") {
+      if (els.topbarSub) els.topbarSub.textContent = "Settings";
+      cachedSyncUrl = "";
+      if (loans.length || expenses.length) {
+        buildSyncUrl()
+          .then((u) => {
+            cachedSyncUrl = u;
+          })
+          .catch(() => {});
+      }
+    } else if (view === "expense-form") {
+      if (els.topbarSub) els.topbarSub.textContent = els.expenseId?.value ? "Edit expense" : "New expense";
     } else if (view === "form") {
       if (els.topbarSub) els.topbarSub.textContent = els.loanId.value ? "Edit loan" : "New loan";
     } else {
@@ -714,6 +963,7 @@
     renderSplitChart();
     renderUpcomingBarChart();
     renderLenderBreakdown();
+    renderHomeExpenseSummary();
     renderLoansList();
   }
 
@@ -754,7 +1004,7 @@
             cy="60"
             r="${r}"
             fill="none"
-            stroke="#C2F92C"
+            stroke="var(--brand)"
             stroke-width="16"
             stroke-dasharray="${interestDash} ${c}"
             stroke-dashoffset="${-principalDash}"
@@ -816,7 +1066,7 @@
         const y = round2(baseY - h);
         const cx = round2(x + barW / 2);
         const shortLabel = formatMonthLabel(m.ym, true);
-        const fill = i === 0 ? "#C2F92C" : "#2A302C";
+        const fill = i === 0 ? "var(--brand)" : "#2A302C";
         return `
           <g class="bar-point" data-idx="${i}">
             <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="8" fill="${fill}" class="bar-rect" />
@@ -845,7 +1095,7 @@
         els.upcomingChartReadout.textContent = `${formatMonthLabel(m.ym, false)} · ${formatINR(m.total)}`;
       }
       els.upcomingChart.querySelectorAll(".bar-rect").forEach((rect, i) => {
-        rect.setAttribute("fill", i === idx ? "#C2F92C" : "#2A302C");
+        rect.setAttribute("fill", i === idx ? "var(--brand)" : "#2A302C");
       });
     };
 
@@ -1212,9 +1462,12 @@
   function exportLoansJson() {
     const payload = {
       app: "emi-tracker",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       loans,
+      expenses,
+      monthlyBudget,
+      customCategories,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -1227,7 +1480,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setDataStatus(`Exported ${loans.length} loan(s) to JSON.`);
+    setDataStatus(`Exported ${loans.length} EMI(s) & ${expenses.length} expense(s) to JSON.`);
   }
 
   /**
@@ -1277,24 +1530,71 @@
       try {
         const parsed = JSON.parse(String(reader.result || ""));
         const imported = parseImportPayload(parsed);
-        if (!imported) {
+        const importedExpenses =
+          parsed && typeof parsed === "object" && Array.isArray(parsed.expenses)
+            ? parsed.expenses.filter(
+                (e) =>
+                  e &&
+                  typeof e === "object" &&
+                  Number.isFinite(Number(e.amount)) &&
+                  Number(e.amount) > 0
+              )
+            : null;
+        const importedBudget =
+          parsed && typeof parsed === "object" && Number.isFinite(Number(parsed.monthlyBudget))
+            ? Number(parsed.monthlyBudget)
+            : null;
+        if (!imported && !importedExpenses) {
           setDataStatus(
-            "Invalid backup. Need a loans array with id, lender, principal, and schedule.",
+            "Invalid backup. Need a loans or expenses array.",
             true
           );
           return;
         }
+        const loanCount = imported ? imported.length : 0;
+        const expCount = importedExpenses ? importedExpenses.length : 0;
         const ok = window.confirm(
-          `Replace all current EMIs with this backup (${imported.length} loan(s))?`
+          `Replace current data with this backup (${loanCount} EMI(s)${
+            importedExpenses ? `, ${expCount} expense(s)` : ""
+          })?`
         );
         if (!ok) {
           setDataStatus("Import cancelled.");
           return;
         }
-        loans = imported;
-        activeLoanId = null;
-        saveLoans();
-        setDataStatus(`Imported ${imported.length} loan(s). Data saved to this browser.`);
+        if (imported) {
+          loans = imported;
+          activeLoanId = null;
+          saveLoans();
+        }
+        if (importedExpenses) {
+          expenses = importedExpenses.map((e) => ({
+            id: typeof e.id === "string" && e.id ? e.id : uid(),
+            type: e.type === "income" ? "income" : "expense",
+            amount: round2(Number(e.amount)),
+            category: typeof e.category === "string" && e.category ? e.category : "other",
+            mode: e.mode === "card" || e.mode === "cash" ? e.mode : "upi",
+            date:
+              typeof e.date === "string" && e.date.length >= 10
+                ? e.date.slice(0, 10)
+                : todayISO(),
+            note: typeof e.note === "string" ? e.note : "",
+          }));
+          saveExpenses(expenses);
+        }
+        if (importedBudget !== null && importedBudget >= 0) {
+          saveBudget(importedBudget);
+        }
+        if (parsed && typeof parsed === "object" && Array.isArray(parsed.customCategories)) {
+          customCategories = parsed.customCategories.filter(
+            (c) => c && typeof c.id === "string" && typeof c.label === "string"
+          );
+          saveCustomCategories(customCategories);
+          renderCategoryPills();
+        }
+        setDataStatus(
+          `Imported ${loanCount} EMI(s)${importedExpenses ? ` & ${expCount} expense(s)` : ""}. Data saved to this browser.`
+        );
         showView("dashboard");
       } catch {
         setDataStatus("Invalid JSON file.", true);
@@ -1409,7 +1709,7 @@
   }
 
   async function encodeSyncPayload(loanList) {
-    const tuples = loanList.map((l) => [
+    const loanTuples = loanList.map((l) => [
       l.lender,
       l.principal,
       l.annualRate,
@@ -1418,7 +1718,20 @@
       l.startDate,
       encodePaidMask(l.schedule),
     ]);
-    const raw = new TextEncoder().encode(JSON.stringify(tuples));
+    const expTuples = expenses.map((e) => [
+      e.amount,
+      e.category,
+      e.mode,
+      e.date,
+      e.note || "",
+      e.type === "income" ? 1 : 0,
+    ]);
+    const catTuples = customCategories.map((c) => [c.id, c.label, c.icon || "tag"]);
+    const payload =
+      expTuples.length || monthlyBudget > 0 || catTuples.length
+        ? { v: 2, l: loanTuples, e: expTuples, b: monthlyBudget, c: catTuples }
+        : loanTuples;
+    const raw = new TextEncoder().encode(JSON.stringify(payload));
     if (typeof CompressionStream === "function") {
       const cs = new CompressionStream("deflate-raw");
       const writer = cs.writable.getWriter();
@@ -1447,10 +1760,12 @@
     } else {
       throw new Error("Unsupported sync format: " + mode);
     }
-    const tuples = JSON.parse(text);
+    const parsed = JSON.parse(text);
+    const isV2 = parsed && !Array.isArray(parsed) && parsed.v === 2;
+    const tuples = isV2 ? parsed.l : parsed;
     if (!Array.isArray(tuples)) throw new Error("Invalid sync data");
     /** @type {Loan[]} */
-    const restored = [];
+    const restoredLoans = [];
     for (const t of tuples) {
       if (!Array.isArray(t) || t.length < 6) continue;
       const [lender, principal, annualRate, tenureMonths, deductionDay, startDate, mask = ""] = t;
@@ -1464,7 +1779,7 @@
       for (let i = 0; i < schedule.length; i++) {
         schedule[i].paid = Boolean(paidFlags[i]);
       }
-      restored.push({
+      restoredLoans.push({
         id: uid(),
         lender: String(lender),
         principal: p,
@@ -1476,7 +1791,41 @@
         schedule,
       });
     }
-    return restored;
+    const restoredExpenses = [];
+    if (isV2 && Array.isArray(parsed.e)) {
+      for (const et of parsed.e) {
+        if (!Array.isArray(et) || et.length < 4) continue;
+        const [amount, category, payMode, date, note = "", typeFlag = 0] = et;
+        const amt = Number(amount);
+        if (!Number.isFinite(amt) || amt <= 0) continue;
+        restoredExpenses.push({
+          id: uid(),
+          type: typeFlag === 1 ? "income" : "expense",
+          amount: round2(amt),
+          category: typeof category === "string" && category ? category : "other",
+          mode: payMode === "card" || payMode === "cash" ? String(payMode) : "upi",
+          date: String(date || todayISO()).slice(0, 10),
+          note: String(note || ""),
+        });
+      }
+    }
+    const restoredCats =
+      isV2 && Array.isArray(parsed.c)
+        ? parsed.c
+            .filter((ct) => Array.isArray(ct) && ct.length >= 2)
+            .map(([id, label, icon = "tag"]) => ({
+              id: String(id),
+              label: String(label),
+              icon: String(icon || "tag"),
+            }))
+        : null;
+    const restoredBudget = isV2 && Number.isFinite(Number(parsed.b)) ? Number(parsed.b) : null;
+    return {
+      loans: restoredLoans,
+      expenses: isV2 ? restoredExpenses : null,
+      budget: restoredBudget,
+      customCategories: restoredCats,
+    };
   }
 
   const PUBLIC_APP_URL = "https://msiddhesh008.github.io/emi-tracker/";
@@ -1510,8 +1859,8 @@
   }
 
   async function shareOrCopySyncLink() {
-    if (!loans.length) {
-      setDataStatus("Add at least one EMI before sharing a sync link.", true);
+    if (!loans.length && !expenses.length) {
+      setDataStatus("Add at least one EMI or expense before sharing a sync link.", true);
       return;
     }
     try {
@@ -1557,8 +1906,8 @@
       if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
       return;
     }
-    if (!loans.length) {
-      setDataStatus("Add at least one EMI before generating a QR code.", true);
+    if (!loans.length && !expenses.length) {
+      setDataStatus("Add at least one EMI or expense before generating a QR code.", true);
       return;
     }
     if (typeof window.qrcode !== "function") {
@@ -1607,16 +1956,32 @@
 
   async function importFromSyncToken(token, fromScanner = false) {
     const incoming = await decodeSyncPayload(token);
-    if (!incoming.length) {
-      if (fromScanner) setDataStatus("No valid EMIs found in QR code.", true);
+    const loanCount = incoming.loans.length;
+    const expCount = incoming.expenses ? incoming.expenses.length : 0;
+    if (!loanCount && !expCount) {
+      if (fromScanner) setDataStatus("No valid data found in QR code.", true);
       return false;
     }
     const ok = window.confirm(
-      `Import ${incoming.length} ${incoming.length === 1 ? "EMI" : "EMIs"}? This will replace your current EMIs on this device.`
+      `Import ${loanCount} ${loanCount === 1 ? "EMI" : "EMIs"}${
+        incoming.expenses ? ` and ${expCount} ${expCount === 1 ? "expense" : "expenses"}` : ""
+      }? This will replace current data on this device.`
     );
     if (!ok) return false;
-    loans = incoming;
+    loans = incoming.loans;
     saveLoans(loans);
+    if (incoming.expenses) {
+      expenses = incoming.expenses;
+      saveExpenses(expenses);
+    }
+    if (incoming.budget !== null && incoming.budget >= 0) {
+      saveBudget(incoming.budget);
+    }
+    if (incoming.customCategories) {
+      customCategories = incoming.customCategories;
+      saveCustomCategories(customCategories);
+      renderCategoryPills();
+    }
     if (fromScanner) closeBackupSheet();
     showView("dashboard");
     return true;
@@ -1714,49 +2079,843 @@
   els.btnScanQr?.addEventListener("click", toggleQrScan);
   window.addEventListener("hashchange", checkSyncHash);
 
-  // —— Bottom dock & Backup sheet ——
+  // —— Appearance, Accent theme & Bottom dock ——
 
-  function openBackupSheet() {
-    els.backupSheet.hidden = false;
-    els.dockBackup.classList.add("is-active");
-    cachedSyncUrl = "";
-    if (loans.length) {
-      buildSyncUrl()
-        .then((u) => {
-          cachedSyncUrl = u;
-        })
-        .catch(() => {});
+  const VALID_ACCENTS = new Set(["lime", "sky", "yellow", "mint", "lavender", "coral"]);
+
+  function applyTheme(mode, persist = true) {
+    const theme = mode === "dark" ? "dark" : "light";
+    if (theme === "dark") {
+      document.documentElement.dataset.theme = "dark";
+    } else {
+      delete document.documentElement.dataset.theme;
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0e0c" : "#f4f5f6");
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch {
+        /* ignore storage errors */
+      }
+    }
+    els.themeToggle?.querySelectorAll(".theme-opt").forEach((el) => {
+      const active = el.getAttribute("data-theme-opt") === theme;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-checked", String(active));
+    });
+  }
+
+  els.themeToggle?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".theme-opt");
+    if (!btn) return;
+    const next = btn.getAttribute("data-theme-opt");
+    if (next) applyTheme(next);
+  });
+
+  function applyAccent(accentId, persist = true) {
+    const id = VALID_ACCENTS.has(accentId) ? accentId : "lime";
+    if (id === "lime") {
+      delete document.documentElement.dataset.accent;
+    } else {
+      document.documentElement.dataset.accent = id;
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(ACCENT_KEY, id);
+      } catch {
+        /* ignore storage errors */
+      }
+    }
+    els.accentPicker?.querySelectorAll(".accent-swatch").forEach((el) => {
+      const active = el.getAttribute("data-accent") === id;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-checked", String(active));
+    });
   }
 
   function closeBackupSheet() {
     stopQrScan();
-    els.backupSheet.hidden = true;
-    els.dockBackup.classList.remove("is-active");
     if (els.qrBox) els.qrBox.hidden = true;
     if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
   }
 
-  els.dockHome?.addEventListener("click", () => {
-    closeBackupSheet();
-    showView("dashboard");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  els.accentPicker?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".accent-swatch");
+    if (!btn) return;
+    const next = btn.getAttribute("data-accent");
+    if (next) applyAccent(next);
+  });
+
+  // —— Daily Expenses ——
+
+  function getExpensesForMonth(ym) {
+    return expenses
+      .filter((e) => typeof e.date === "string" && e.date.slice(0, 7) === ym)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function shiftMonthYM(ym, delta) {
+    const [y, m] = ym.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function formatDayHeading(iso) {
+    const today = todayISO();
+    if (iso === today) return "Today";
+    const [y, m, d] = today.split("-").map(Number);
+    const yest = new Date(y, m - 1, d - 1);
+    const yestISO = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(
+      yest.getDate()
+    ).padStart(2, "0")}`;
+    if (iso === yestISO) return "Yesterday";
+    return formatDate(iso);
+  }
+
+  function renderHomeExpenseSummary() {
+    if (!els.homeExpTotal) return;
+    const ym = todayISO().slice(0, 7);
+    const list = getExpensesForMonth(ym);
+    const spentList = list.filter((e) => e.type !== "income");
+    const total = spentList.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const incomeTotal = list
+      .filter((e) => e.type === "income")
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    if (els.homeExpMonth) els.homeExpMonth.textContent = formatMonthLabel(ym, false);
+    els.homeExpTotal.textContent = formatINR(total);
+
+    if (monthlyBudget > 0) {
+      const pct = Math.round((total / monthlyBudget) * 100);
+      const rem = round2(monthlyBudget - total);
+      if (els.homeExpPill) {
+        els.homeExpPill.textContent =
+          rem >= 0 ? `${formatINR(rem)} left` : `Over ${formatINR(Math.abs(rem))}`;
+      }
+      if (els.homeExpBar) {
+        els.homeExpBar.style.width = `${Math.min(100, pct)}%`;
+        els.homeExpBar.classList.toggle("is-over", rem < 0);
+      }
+      if (els.homeExpSub) {
+        els.homeExpSub.textContent =
+          incomeTotal > 0
+            ? `${pct}% of budget · +${formatINR(incomeTotal)} income`
+            : `${pct}% of ${formatINR(monthlyBudget)} budget · ${spentList.length} ${
+                spentList.length === 1 ? "entry" : "entries"
+              }`;
+      }
+    } else {
+      if (els.homeExpPill) {
+        els.homeExpPill.textContent =
+          incomeTotal > 0
+            ? `+${formatINR(incomeTotal)}`
+            : `${list.length} ${list.length === 1 ? "entry" : "entries"}`;
+      }
+      if (els.homeExpBar) {
+        els.homeExpBar.style.width = total > 0 ? "100%" : "0%";
+        els.homeExpBar.classList.remove("is-over");
+      }
+      if (els.homeExpSub) {
+        els.homeExpSub.textContent =
+          list.length > 0 ? "Tap to inspect categories or set a budget" : "Tap to log your first daily expense";
+      }
+    }
+  }
+
+  function renderExpensesView() {
+    const allMonth = getExpensesForMonth(expenseMonthYM);
+    const spentMonth = allMonth.filter((e) => e.type !== "income");
+    const incomeMonth = allMonth.filter((e) => e.type === "income");
+    const filtered =
+      expenseCatFilter === "all"
+        ? allMonth
+        : allMonth.filter((e) => e.category === expenseCatFilter);
+    const total = spentMonth.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const incomeTotal = incomeMonth.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+    if (els.expMonthLabel) els.expMonthLabel.textContent = `Spent · ${formatMonthLabel(expenseMonthYM, false)}`;
+    if (els.expMonthCurrent) els.expMonthCurrent.textContent = formatMonthLabel(expenseMonthYM, false);
+    if (els.expTotal) els.expTotal.textContent = formatINR(total);
+    if (els.expIncomeSummary) {
+      els.expIncomeSummary.textContent = `+${formatINR(incomeTotal)} in`;
+    }
+
+    if (monthlyBudget > 0) {
+      const pct = Math.round((total / monthlyBudget) * 100);
+      const rem = round2(monthlyBudget - total);
+      if (els.btnSetBudget) els.btnSetBudget.textContent = `Budget ${formatINR(monthlyBudget)}`;
+      if (els.expBudgetPct) els.expBudgetPct.textContent = `${pct}%`;
+      if (els.expBudgetBar) {
+        els.expBudgetBar.style.width = `${Math.min(100, pct)}%`;
+      }
+      if (els.expBudgetRemaining) {
+        els.expBudgetRemaining.textContent =
+          rem >= 0 ? `${formatINR(rem)} remaining` : `Over budget by ${formatINR(Math.abs(rem))}`;
+      }
+    } else {
+      if (els.btnSetBudget) els.btnSetBudget.textContent = "Set budget";
+      if (els.expBudgetPct) els.expBudgetPct.textContent = "—";
+      if (els.expBudgetBar) els.expBudgetBar.style.width = "0%";
+      if (els.expBudgetRemaining) els.expBudgetRemaining.textContent = "Tap Set budget to track a limit";
+    }
+
+    renderExpenseDailyChart(spentMonth);
+    renderExpenseCategoryChart(spentMonth);
+    renderExpenseList(filtered);
+  }
+
+  function renderExpenseDailyChart(monthList) {
+    if (!els.expenseDailyChart) return;
+    if (!monthList.length) {
+      if (els.expDailyReadout) els.expDailyReadout.textContent = "—";
+      els.expenseDailyChart.innerHTML = `<p class="chart-empty">No daily expenses logged for this month yet.</p>`;
+      return;
+    }
+
+    /** @type {Map<string, number>} */
+    const byDay = new Map();
+    for (const e of monthList) {
+      byDay.set(e.date, round2((byDay.get(e.date) || 0) + Number(e.amount || 0)));
+    }
+    const days = Array.from(byDay.entries())
+      .map(([date, total]) => ({ date, total }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-10);
+
+    const W = 340;
+    const H = 165;
+    const padL = 46;
+    const padR = 12;
+    const padT = 16;
+    const padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxVal = Math.max(...days.map((d) => d.total), 1);
+    const baseY = padT + plotH;
+    const slotW = plotW / days.length;
+    const barW = Math.min(26, Math.max(12, slotW * 0.56));
+
+    const barsHtml = days
+      .map((d, i) => {
+        const cx = padL + slotW * i + slotW / 2;
+        const h = Math.max(8, (d.total / maxVal) * plotH);
+        const y = baseY - h;
+        const x = cx - barW / 2;
+        const isLast = i === days.length - 1;
+        const fill = isLast ? "var(--brand)" : "#2A302C";
+        const dayNum = Number(d.date.slice(8, 10));
+        return `
+          <g class="exp-bar-point" data-idx="${i}" style="cursor:pointer">
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="7" fill="${fill}" class="exp-bar-rect" />
+            <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#8E9792">${dayNum}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    const midY = padT + plotH / 2;
+    els.expenseDailyChart.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="165" role="img" aria-label="Daily spend bar chart">
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#8E9792">${formatINR(maxVal)}</text>
+        <text x="${padL - 6}" y="${midY + 4}" text-anchor="end" font-size="10" fill="#8E9792">${formatINR(Math.round(maxVal / 2))}</text>
+        <text x="${padL - 6}" y="${baseY + 4}" text-anchor="end" font-size="10" fill="#8E9792">₹0</text>
+        ${barsHtml}
+      </svg>
+    `;
+
+    const selectDay = (idx) => {
+      const d = days[idx];
+      if (!d) return;
+      if (els.expDailyReadout) {
+        els.expDailyReadout.textContent = `${formatDate(d.date)} · ${formatINR(d.total)}`;
+      }
+      els.expenseDailyChart.querySelectorAll(".exp-bar-rect").forEach((rect, i) => {
+        rect.setAttribute("fill", i === idx ? "var(--brand)" : "#2A302C");
+      });
+    };
+
+    selectDay(days.length - 1);
+    els.expenseDailyChart.querySelectorAll(".exp-bar-point").forEach((g) => {
+      g.addEventListener("click", () => selectDay(Number(g.getAttribute("data-idx"))));
+    });
+  }
+
+  function renderExpenseCategoryChart(monthList) {
+    if (!els.expenseCategoryChart) return;
+    if (!monthList.length) {
+      els.expenseCategoryChart.innerHTML = `<p class="chart-empty">No category breakdown yet.</p>`;
+      return;
+    }
+    const total = monthList.reduce((s, e) => s + Number(e.amount || 0), 0);
+    /** @type {Map<string, number>} */
+    const byCat = new Map();
+    for (const e of monthList) {
+      byCat.set(e.category, round2((byCat.get(e.category) || 0) + Number(e.amount || 0)));
+    }
+    const rows = Array.from(byCat.entries())
+      .map(([cat, amt]) => ({ cat, amt, pct: total > 0 ? Math.round((amt / total) * 100) : 0 }))
+      .sort((a, b) => b.amt - a.amt);
+
+    els.expenseCategoryChart.innerHTML = rows
+      .map(
+        (r) => `
+        <div class="lender-bar-row">
+          <div class="lender-bar-top">
+            <span class="lender-bar-name cat-chart-label">${renderCatIconSvg(getCategoryIconKey(r.cat))}<span>${escapeHtml(getCategoryLabel(r.cat))}</span></span>
+            <span class="lender-bar-val">${formatINR(r.amt)} <em>${r.pct}%</em></span>
+          </div>
+          <div class="lender-bar-track">
+            <div class="lender-bar-fill" style="width:${Math.max(4, r.pct)}%"></div>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  function renderExpenseList(list) {
+    if (!els.expenseList || !els.emptyExpenses) return;
+    if (!list.length) {
+      els.expenseList.innerHTML = "";
+      els.emptyExpenses.hidden = false;
+      return;
+    }
+    els.emptyExpenses.hidden = true;
+
+    /** @type {Map<string, any[]>} */
+    const grouped = new Map();
+    for (const item of list) {
+      let arr = grouped.get(item.date);
+      if (!arr) {
+        arr = [];
+        grouped.set(item.date, arr);
+      }
+      arr.push(item);
+    }
+
+    const html = Array.from(grouped.entries())
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([date, items]) => {
+        const dayNet = items.reduce(
+          (s, e) => s + (e.type === "income" ? Number(e.amount || 0) : -Number(e.amount || 0)),
+          0
+        );
+        const daySign = dayNet > 0 ? "+" : dayNet < 0 ? "-" : "";
+        const dayCls = dayNet > 0 ? "amt-income" : dayNet < 0 ? "amt-expense" : "";
+        const rows = items
+          .map((e) => {
+            const isIncome = e.type === "income";
+            const catLabel = getCategoryLabel(e.category);
+            const hasNote = Boolean(e.note && e.note.trim());
+            const title = hasNote ? escapeHtml(e.note) : escapeHtml(catLabel);
+            const catSub = hasNote ? `<span>${escapeHtml(catLabel)}</span>` : "";
+            const amtCls = isIncome ? "amt-income" : "amt-expense";
+            const amtPrefix = isIncome ? "+" : "-";
+            return `
+              <button type="button" class="expense-item" data-exp-id="${e.id}">
+                <div class="expense-item-main">
+                  <span class="exp-item-icon-wrap">${renderCatIconSvg(getCategoryIconKey(e.category), "")}</span>
+                  <div class="expense-item-left">
+                    <span class="expense-item-title">${title}</span>
+                    <span class="expense-item-meta">
+                      ${catSub}
+                      <span class="mode-badge">${escapeHtml(e.mode || "upi")}</span>
+                    </span>
+                  </div>
+                </div>
+                <strong class="expense-item-amt ${amtCls}">${amtPrefix}${formatINR(e.amount)}</strong>
+              </button>
+            `;
+          })
+          .join("");
+        return `
+          <div class="expense-group">
+            <div class="expense-group-head">
+              <span>${escapeHtml(formatDayHeading(date))}</span>
+              <span class="${dayCls}">${daySign}${formatINR(Math.abs(dayNet))}</span>
+            </div>
+            <div class="expense-group-items">${rows}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    els.expenseList.innerHTML = html;
+    els.expenseList.querySelectorAll(".expense-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-exp-id");
+        if (id) openEditExpenseForm(id);
+      });
+    });
+  }
+
+  function renderCategoryPills() {
+    const all = getAllCategories();
+    if (els.expCatFilters) {
+      els.expCatFilters.innerHTML = [
+        `<button type="button" class="filter-pill${
+          expenseCatFilter === "all" ? " is-active" : ""
+        }" data-cat="all" role="tab" aria-selected="${expenseCatFilter === "all"}">All</button>`,
+        ...all.map(
+          (c) =>
+            `<button type="button" class="filter-pill${
+              expenseCatFilter === c.id ? " is-active" : ""
+            }" data-cat="${escapeHtml(c.id)}" role="tab" aria-selected="${
+              expenseCatFilter === c.id
+            }">${renderCatIconSvg(getCategoryIconKey(c.id))}<span>${escapeHtml(c.label)}</span></button>`
+        ),
+      ].join("");
+    }
+    if (els.expFormCats) {
+      els.expFormCats.innerHTML = [
+        ...all.map(
+          (c) =>
+            `<button type="button" class="filter-pill${
+              selectedExpCat === c.id ? " is-active" : ""
+            }" data-cat="${escapeHtml(c.id)}" role="radio" aria-checked="${
+              selectedExpCat === c.id
+            }">${renderCatIconSvg(getCategoryIconKey(c.id))}<span>${escapeHtml(c.label)}</span></button>`
+        ),
+        `<button type="button" class="filter-pill" data-cat="__add__" aria-label="Add category" title="Add category"><svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>`,
+      ].join("");
+    }
+  }
+
+  function getYesterdayISO() {
+    const [y, m, d] = todayISO().split("-").map(Number);
+    const dt = new Date(y, m - 1, d - 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+      dt.getDate()
+    ).padStart(2, "0")}`;
+  }
+
+  function setExpenseDate(iso) {
+    const val = String(iso || todayISO()).slice(0, 10);
+    if (els.expDate) els.expDate.value = val;
+    calViewYM = val.slice(0, 7);
+    const today = todayISO();
+    const yest = getYesterdayISO();
+    const preset = val === today ? "today" : val === yest ? "yesterday" : "custom";
+    els.expDateQuick?.querySelectorAll(".filter-pill").forEach((el) => {
+      el.classList.toggle("is-active", el.getAttribute("data-date-preset") === preset);
+    });
+    if (els.btnToggleCal) {
+      els.btnToggleCal.textContent = preset === "custom" ? formatDate(val) : "Pick date";
+    }
+    if (els.customCal && !els.customCal.hidden) renderCustomCalendar();
+  }
+
+  function renderCustomCalendar() {
+    if (!els.calGrid || !els.calMonthLabel) return;
+    const [y, m] = calViewYM.split("-").map(Number);
+    els.calMonthLabel.textContent = formatMonthLabel(calViewYM, false);
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const selected = els.expDate?.value || todayISO();
+    const today = todayISO();
+
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) {
+      cells.push(`<span class="cal-day cal-day-empty"></span>`);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const cls = [
+        "cal-day",
+        iso === today ? "is-today" : "",
+        iso === selected ? "is-selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      cells.push(`<button type="button" class="${cls}" data-cal-iso="${iso}">${day}</button>`);
+    }
+    els.calGrid.innerHTML = cells.join("");
+  }
+
+  function setExpFormType(type) {
+    selectedExpType = type === "income" ? "income" : "expense";
+    els.expTypeToggle?.querySelectorAll(".theme-opt").forEach((el) => {
+      const active = el.getAttribute("data-exp-type") === selectedExpType;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-checked", String(active));
+    });
+    if (els.expFormTitle && !activeExpenseId) {
+      els.expFormTitle.textContent = selectedExpType === "income" ? "Add Income" : "Add Expense";
+    }
+  }
+
+  function setExpFormCat(cat) {
+    const exists = getAllCategories().some((c) => c.id === cat);
+    selectedExpCat = exists ? cat : "food";
+    els.expFormCats?.querySelectorAll(".filter-pill").forEach((el) => {
+      const active = el.getAttribute("data-cat") === selectedExpCat;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-checked", String(active));
+    });
+  }
+
+  function setExpFormMode(mode) {
+    selectedExpMode = mode === "card" || mode === "cash" ? mode : "upi";
+    els.expFormModes?.querySelectorAll(".filter-pill").forEach((el) => {
+      const active = el.getAttribute("data-mode") === selectedExpMode;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-checked", String(active));
+    });
+  }
+
+  function openAddExpenseForm() {
+    activeExpenseId = null;
+    if (els.expenseId) els.expenseId.value = "";
+    if (els.expFormTitle) els.expFormTitle.textContent = "Add Expense";
+    if (els.expAmount) els.expAmount.value = "";
+    if (els.expNote) els.expNote.value = "";
+    if (els.expFormError) els.expFormError.hidden = true;
+    if (els.btnDeleteExpense) els.btnDeleteExpense.hidden = true;
+    if (els.addCatRow) els.addCatRow.hidden = true;
+    if (els.customCal) els.customCal.hidden = true;
+    setExpFormType("expense");
+    renderCategoryPills();
+    setExpFormCat(selectedExpCat);
+    setExpFormMode(selectedExpMode);
+    setExpenseDate(todayISO());
+    showView("expense-form");
+    els.expAmount?.focus();
+  }
+
+  function openEditExpenseForm(id) {
+    const item = expenses.find((e) => e.id === id);
+    if (!item) return;
+    activeExpenseId = item.id;
+    if (els.expenseId) els.expenseId.value = item.id;
+    if (els.expFormTitle) els.expFormTitle.textContent = "Edit Expense";
+    if (els.expAmount) els.expAmount.value = formatIndianInput(String(item.amount));
+    if (els.expNote) els.expNote.value = item.note || "";
+    if (els.expFormError) els.expFormError.hidden = true;
+    if (els.btnDeleteExpense) els.btnDeleteExpense.hidden = false;
+    if (els.addCatRow) els.addCatRow.hidden = true;
+    if (els.customCal) els.customCal.hidden = true;
+    setExpFormType(item.type === "income" ? "income" : "expense");
+    renderCategoryPills();
+    setExpFormCat(item.category);
+    setExpFormMode(item.mode);
+    setExpenseDate(item.date);
+    showView("expense-form");
+  }
+
+  let expToastTimer = 0;
+
+  function showExpSavedToast(msg) {
+    if (!els.expSavedToast) return;
+    els.expSavedToast.textContent = msg;
+    els.expSavedToast.hidden = false;
+    if (expToastTimer) clearTimeout(expToastTimer);
+    expToastTimer = window.setTimeout(() => {
+      if (els.expSavedToast) els.expSavedToast.hidden = true;
+    }, 2500);
+  }
+
+  function onExpenseFormSubmit(e) {
+    e.preventDefault();
+    const rawAmt = String(els.expAmount?.value || "").replace(/,/g, "").trim();
+    const amount = Number(rawAmt);
+    const date = String(els.expDate?.value || todayISO()).slice(0, 10);
+    const note = String(els.expNote?.value || "").trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      if (els.expFormError) {
+        els.expFormError.textContent = "Enter a valid amount greater than ₹0.";
+        els.expFormError.hidden = false;
+      }
+      return;
+    }
+
+    if (els.expFormError) els.expFormError.hidden = true;
+
+    const isEdit = Boolean(activeExpenseId);
+    if (isEdit) {
+      const idx = expenses.findIndex((x) => x.id === activeExpenseId);
+      if (idx >= 0) {
+        expenses[idx] = {
+          id: activeExpenseId,
+          type: selectedExpType,
+          amount: round2(amount),
+          category: selectedExpCat,
+          mode: selectedExpMode,
+          date,
+          note,
+        };
+      }
+    } else {
+      expenses.unshift({
+        id: uid(),
+        type: selectedExpType,
+        amount: round2(amount),
+        category: selectedExpCat,
+        mode: selectedExpMode,
+        date,
+        note,
+      });
+    }
+
+    saveExpenses(expenses);
+    expenseMonthYM = date.slice(0, 7);
+
+    if (isEdit) {
+      showView("expenses");
+    } else {
+      if (els.expAmount) els.expAmount.value = "";
+      if (els.expNote) els.expNote.value = "";
+      showExpSavedToast(`Saved ${formatINR(amount)} · ${getCategoryLabel(selectedExpCat)} — ready for next`);
+      els.expAmount?.focus();
+    }
+  }
+
+  function deleteActiveExpense() {
+    if (!activeExpenseId) return;
+    if (!window.confirm("Delete this expense?")) return;
+    expenses = expenses.filter((e) => e.id !== activeExpenseId);
+    activeExpenseId = null;
+    saveExpenses(expenses);
+    showView("expenses");
+  }
+
+  function openAddChooser() {
+    if (els.addChooserSheet) els.addChooserSheet.hidden = false;
+  }
+
+  function closeAddChooser() {
+    if (els.addChooserSheet) els.addChooserSheet.hidden = true;
+  }
+
+  els.homeExpenseCard?.addEventListener("click", () => {
+    expenseMonthYM = todayISO().slice(0, 7);
+    showView("expenses");
+  });
+  els.btnLoansSchedule?.addEventListener("click", () => {
+    showView("schedule");
+  });
+  els.btnSetBudget?.addEventListener("click", () => {
+    const val = window.prompt(
+      "Enter monthly expense budget (₹). Leave 0 to clear:",
+      monthlyBudget > 0 ? String(monthlyBudget) : ""
+    );
+    if (val === null) return;
+    const num = Number(String(val).replace(/,/g, "").trim());
+    if (!Number.isFinite(num) || num < 0) return;
+    saveBudget(num);
+    renderExpensesView();
+  });
+  els.btnExpPrev?.addEventListener("click", () => {
+    expenseMonthYM = shiftMonthYM(expenseMonthYM, -1);
+    renderExpensesView();
+  });
+  els.btnExpNext?.addEventListener("click", () => {
+    expenseMonthYM = shiftMonthYM(expenseMonthYM, 1);
+    renderExpensesView();
+  });
+  els.expCatFilters?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    expenseCatFilter = btn.getAttribute("data-cat") || "all";
+    els.expCatFilters.querySelectorAll(".filter-pill").forEach((el) => {
+      const active = el.getAttribute("data-cat") === expenseCatFilter;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-selected", String(active));
+    });
+    renderExpensesView();
+  });
+  let selectedNewCatIcon = "coffee";
+
+  function renderCatIconGrid() {
+    if (!els.catIconGrid) return;
+    els.catIconGrid.innerHTML = Object.keys(CATEGORY_ICONS)
+      .map(
+        (key) => `
+        <button type="button" class="icon-picker-btn${
+          selectedNewCatIcon === key ? " is-active" : ""
+        }" data-icon-key="${key}" role="radio" aria-checked="${
+          selectedNewCatIcon === key
+        }" aria-label="${key}">${renderCatIconSvg(key, "")}</button>
+      `
+      )
+      .join("");
+  }
+
+  function openAddCatSheet() {
+    selectedNewCatIcon = "coffee";
+    renderCatIconGrid();
+    if (els.newCatInput) els.newCatInput.value = "";
+    if (els.addCatSheet) els.addCatSheet.hidden = false;
+    els.newCatInput?.focus();
+  }
+
+  function closeAddCatSheet() {
+    if (els.addCatSheet) els.addCatSheet.hidden = true;
+  }
+
+  els.expAmount?.addEventListener("input", () => {
+    const input = els.expAmount;
+    const raw = input.value;
+    const caret = input.selectionStart ?? raw.length;
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/[^0-9.]/g, "").length;
+    const formatted = formatIndianInput(raw);
+    if (formatted !== raw) {
+      input.value = formatted;
+      let nextPos = 0;
+      let seen = 0;
+      while (nextPos < formatted.length && seen < digitsBeforeCaret) {
+        if (/[0-9.]/.test(formatted[nextPos])) seen++;
+        nextPos++;
+      }
+      input.setSelectionRange(nextPos, nextPos);
+    }
+  });
+
+  els.expQuickAmounts?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".quick-amt-chip");
+    if (!btn || !els.expAmount) return;
+    const raw = btn.getAttribute("data-amt");
+    if (raw === "clear") {
+      els.expAmount.value = "";
+      return;
+    }
+    const add = Number(raw);
+    const cur = Number(String(els.expAmount.value || "").replace(/,/g, "").trim()) || 0;
+    if (Number.isFinite(add)) {
+      els.expAmount.value = formatIndianInput(String(round2(cur + add)));
+    }
+  });
+  els.expFormCats?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    const cat = btn.getAttribute("data-cat");
+    if (cat === "__add__") {
+      openAddCatSheet();
+      return;
+    }
+    if (cat) setExpFormCat(cat);
+  });
+  els.catIconGrid?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".icon-picker-btn");
+    if (!btn) return;
+    const key = btn.getAttribute("data-icon-key");
+    if (key && CATEGORY_ICONS[key]) {
+      selectedNewCatIcon = key;
+      renderCatIconGrid();
+    }
+  });
+  els.btnSaveCat?.addEventListener("click", () => {
+    const label = String(els.newCatInput?.value || "").trim();
+    if (!label) return;
+    const id = "custom_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const existing = customCategories.find((c) => c.id === id);
+    if (existing) {
+      existing.label = label;
+      existing.icon = selectedNewCatIcon;
+    } else if (!EXPENSE_CATEGORIES[id]) {
+      customCategories.push({ id, label, icon: selectedNewCatIcon });
+    }
+    saveCustomCategories(customCategories);
+    selectedExpCat = id;
+    closeAddCatSheet();
+    renderCategoryPills();
+    setExpFormCat(id);
+  });
+  els.btnCloseCatSheet?.addEventListener("click", closeAddCatSheet);
+  els.addCatSheet?.addEventListener("click", (e) => {
+    if (e.target === els.addCatSheet) closeAddCatSheet();
+  });
+  els.expDateQuick?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    const preset = btn.getAttribute("data-date-preset");
+    if (preset === "today") {
+      if (els.customCal) els.customCal.hidden = true;
+      setExpenseDate(todayISO());
+    } else if (preset === "yesterday") {
+      if (els.customCal) els.customCal.hidden = true;
+      setExpenseDate(getYesterdayISO());
+    } else if (preset === "custom" && els.customCal) {
+      els.customCal.hidden = !els.customCal.hidden;
+      if (!els.customCal.hidden) renderCustomCalendar();
+    }
+  });
+  els.btnCalPrev?.addEventListener("click", () => {
+    calViewYM = shiftMonthYM(calViewYM, -1);
+    renderCustomCalendar();
+  });
+  els.btnCalNext?.addEventListener("click", () => {
+    calViewYM = shiftMonthYM(calViewYM, 1);
+    renderCustomCalendar();
+  });
+  els.calGrid?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".cal-day");
+    if (!btn) return;
+    const iso = btn.getAttribute("data-cal-iso");
+    if (!iso) return;
+    if (els.customCal) els.customCal.hidden = true;
+    setExpenseDate(iso);
+  });
+  els.expFormModes?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (btn) setExpFormMode(btn.getAttribute("data-mode") || "upi");
+  });
+  els.expenseForm?.addEventListener("submit", onExpenseFormSubmit);
+  els.btnCancelExpense?.addEventListener("click", () => showView("expenses"));
+  els.btnDeleteExpense?.addEventListener("click", deleteActiveExpense);
+  els.btnCloseChooser?.addEventListener("click", closeAddChooser);
+  els.addChooserSheet?.addEventListener("click", (e) => {
+    if (e.target === els.addChooserSheet) closeAddChooser();
+  });
+  els.btnChooseExpense?.addEventListener("click", () => {
+    closeAddChooser();
+    openAddExpenseForm();
+  });
+  els.btnChooseEmi?.addEventListener("click", () => {
+    closeAddChooser();
+    openAddForm();
+  });
+
+  els.expTypeToggle?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".theme-opt");
+    if (btn) setExpFormType(btn.getAttribute("data-exp-type") || "expense");
+  });
+  document.querySelectorAll("[data-emi-subtab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-emi-subtab");
+      if (target === "schedule" || target === "loans") showView(target);
+    });
   });
   els.dockSchedule?.addEventListener("click", () => {
-    closeBackupSheet();
     showView("schedule");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  els.dockHome?.addEventListener("click", () => {
+    showView("dashboard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  els.dockExpenses?.addEventListener("click", () => {
+    showView("expenses");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   els.dockAdd?.addEventListener("click", () => {
-    closeBackupSheet();
-    openAddForm();
+    if (currentView === "expenses") {
+      openAddExpenseForm();
+    } else {
+      openAddChooser();
+    }
   });
   els.dockLoans?.addEventListener("click", () => {
-    closeBackupSheet();
     showView("loans");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  els.dockBackup?.addEventListener("click", openBackupSheet);
+  els.dockSettings?.addEventListener("click", () => {
+    showView("settings");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   els.loanFilters?.addEventListener("click", (e) => {
     const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
     if (!btn) return;
@@ -1769,13 +2928,6 @@
       el.setAttribute("aria-selected", String(active));
     });
     renderLoansList();
-  });
-  els.btnCloseSheet.addEventListener("click", closeBackupSheet);
-  els.backupSheet.addEventListener("click", (e) => {
-    if (e.target === els.backupSheet) closeBackupSheet();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !els.backupSheet.hidden) closeBackupSheet();
   });
 
   // —— PWA Service Worker & Install prompt ——
@@ -1864,7 +3016,18 @@
 
   // —— Boot ——
 
+  try {
+    applyTheme(localStorage.getItem(THEME_KEY) || "light", false);
+    applyAccent(localStorage.getItem(ACCENT_KEY) || "lime", false);
+  } catch {
+    applyTheme("light", false);
+    applyAccent("lime", false);
+  }
   loans = loadLoans();
+  expenses = loadExpenses();
+  monthlyBudget = loadBudget();
+  customCategories = loadCustomCategories();
+  renderCategoryPills();
   showView("dashboard");
   checkSyncHash();
 })();

@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=17" />
+    <link rel="stylesheet" href="styles.css?v=29" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -87,13 +87,34 @@
             </div>
           </div>
 
+          <div class="panel-card panel-card-dark home-expense-card" id="home-expense-card" role="button" tabindex="0">
+            <div class="panel-head">
+              <div>
+                <span class="label">Daily spend · <span id="home-exp-month">This month</span></span>
+                <strong class="home-exp-total" id="home-exp-total">₹0</strong>
+              </div>
+              <div class="hero-notch">
+                <span class="hero-pill" id="home-exp-pill">No budget</span>
+              </div>
+            </div>
+            <div class="budget-track">
+              <div class="budget-bar" id="home-exp-bar"></div>
+            </div>
+            <div class="home-exp-foot">
+              <span id="home-exp-sub">Tap to view or log daily expenses</span>
+              <span class="home-exp-link">Open &rarr;</span>
+            </div>
+          </div>
+
           <div class="panel-card" id="paid-chart-card">
             <div class="panel-head">
               <div>
                 <span class="label">EMI paid / month</span>
                 <p class="panel-sub">Monthly trend up to latest paid due</p>
               </div>
-              <span class="chart-readout" id="chart-readout">—</span>
+              <div class="hero-notch">
+                <span class="hero-pill" id="chart-readout">—</span>
+              </div>
             </div>
             <div class="chart-wrap" id="paid-chart"></div>
           </div>
@@ -126,7 +147,9 @@
                 <span class="label">Upcoming 6-month outflow</span>
                 <p class="panel-sub">Tap a bar to inspect monthly EMI load</p>
               </div>
-              <span class="chart-readout" id="upcoming-chart-readout">—</span>
+              <div class="hero-notch">
+                <span class="hero-pill" id="upcoming-chart-readout">—</span>
+              </div>
             </div>
             <div class="chart-wrap" id="upcoming-chart"></div>
           </div>
@@ -153,14 +176,19 @@
             <p>Upcoming deductions &amp; monthly totals</p>
           </div>
 
+          <div class="theme-toggle nested-subtabs" role="tablist" aria-label="EMI views">
+            <button type="button" class="theme-opt is-active" data-emi-subtab="schedule" role="tab" aria-selected="true">Schedule</button>
+            <button type="button" class="theme-opt" data-emi-subtab="loans" role="tab" aria-selected="false">Your EMIs</button>
+          </div>
+
           <div class="panel-card" id="monthly-deductions-card">
-            <div class="panel-head">
-              <div>
-                <span class="label">Upcoming by month</span>
+            <!-- <div class="panel-head"> -->
+              <!-- <div> -->
+                <!-- <span class="label">Upcoming by month</span>
                 <p class="panel-sub">Every scheduled EMI grouped by month</p>
-              </div>
+              </div> -->
               <!-- <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-months" hidden>See all</button> -->
-            </div>
+            <!-- </div> -->
             <div class="month-list" id="monthly-deductions"></div>
           </div>
         </section>
@@ -170,6 +198,11 @@
           <div class="hero-strip">
             <h1>Your EMIs</h1>
             <p>Tap any loan to view or mark dues</p>
+          </div>
+
+          <div class="theme-toggle nested-subtabs" role="tablist" aria-label="EMI views">
+            <button type="button" class="theme-opt" data-emi-subtab="schedule" role="tab" aria-selected="false">Schedule</button>
+            <button type="button" class="theme-opt is-active" data-emi-subtab="loans" role="tab" aria-selected="true">Your EMIs</button>
           </div>
 
           <div class="filter-pills" id="loan-filters" role="tablist" aria-label="Filter EMIs">
@@ -339,12 +372,290 @@
           <div class="section-head">
             <h2>All dues</h2>
             <div class="detail-actions">
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-loan">Edit</button>
-              <button type="button" class="btn btn-danger btn-sm" id="btn-delete-loan">Delete</button>
+              <button type="button" class="btn btn-ghost btn-icon" id="btn-edit-loan" aria-label="Edit loan" title="Edit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></svg>
+              </button>
+              <button type="button" class="btn btn-danger btn-icon" id="btn-delete-loan" aria-label="Delete loan" title="Delete">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12Z" /></svg>
+              </button>
             </div>
           </div>
 
           <div id="dues-list" class="dues-list"></div>
+        </section>
+
+        <!-- Expenses -->
+        <section id="view-expenses" class="view" hidden>
+          <div class="hero-strip">
+            <h1>Expenses</h1>
+            <p>Daily spend, budget &amp; categories</p>
+          </div>
+
+          <div class="hero-panel expense-hero">
+            <div class="hero-top">
+              <div>
+                <span class="label" id="exp-month-label">Spent this month</span>
+                <strong class="hero-figure" id="exp-total">₹0</strong>
+              </div>
+              <div class="hero-notch">
+                <span class="hero-pill exp-notch-income" id="exp-income-summary">+₹0 in</span>
+              </div>
+            </div>
+
+            <div class="hero-metric">
+              <div class="metric-row">
+                <span class="label" id="exp-budget-label">Monthly budget</span>
+                <span class="metric-pct" id="exp-budget-pct">0%</span>
+              </div>
+              <div class="metric-track">
+                <div class="metric-bar metric-bar-amount" id="exp-budget-bar"></div>
+              </div>
+              <div class="metric-sub exp-metric-sub">
+                <span id="exp-budget-remaining">Tap Set budget to track a limit</span>
+                <button type="button" class="hero-budget-pill" id="btn-set-budget">Set budget</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="month-nav" aria-label="Select month">
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-exp-prev" aria-label="Previous month" title="Previous month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <strong id="exp-month-current">May 2026</strong>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-exp-next" aria-label="Next month" title="Next month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          </div>
+
+          <div class="panel-card panel-card-dark" id="exp-daily-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Daily spend</span>
+                <p class="panel-sub">Tap a bar to inspect a day's total</p>
+              </div>
+              <div class="hero-notch">
+                <span class="hero-pill" id="exp-daily-readout">—</span>
+              </div>
+            </div>
+            <div class="chart-wrap" id="expense-daily-chart"></div>
+          </div>
+
+          <div class="panel-card" id="exp-cat-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Spend by category</span>
+                <p class="panel-sub">Breakdown for the selected month</p>
+              </div>
+            </div>
+            <div class="lender-bars" id="expense-category-chart"></div>
+          </div>
+
+          <div class="filter-pills category-pills" id="exp-cat-filters" role="tablist" aria-label="Filter by category">
+            <button type="button" class="filter-pill is-active" data-cat="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-pill" data-cat="food" role="tab" aria-selected="false">Food</button>
+            <button type="button" class="filter-pill" data-cat="transport" role="tab" aria-selected="false">Transport</button>
+            <button type="button" class="filter-pill" data-cat="shopping" role="tab" aria-selected="false">Shopping</button>
+            <button type="button" class="filter-pill" data-cat="bills" role="tab" aria-selected="false">Bills</button>
+            <button type="button" class="filter-pill" data-cat="health" role="tab" aria-selected="false">Health</button>
+            <button type="button" class="filter-pill" data-cat="entertainment" role="tab" aria-selected="false">Fun</button>
+            <button type="button" class="filter-pill" data-cat="other" role="tab" aria-selected="false">Other</button>
+          </div>
+
+          <div id="expense-list" class="expense-list"></div>
+          <p class="empty-state" id="empty-expenses" hidden>
+            No expenses logged for this month. Tap + to add one.
+          </p>
+        </section>
+
+        <!-- Add / Edit Expense -->
+        <section id="view-expense-form" class="view" hidden>
+          <div class="hero-strip">
+            <h1 id="exp-form-title">Add Expense</h1>
+            <p>Log a daily spend in seconds</p>
+          </div>
+
+          <form id="expense-form" class="loan-form" novalidate>
+            <input type="hidden" id="expense-id" value="" />
+
+            <div class="theme-toggle" id="exp-type-toggle" role="radiogroup" aria-label="Transaction type">
+              <button type="button" class="theme-opt is-active" data-exp-type="expense" role="radio" aria-checked="true">Expense</button>
+              <button type="button" class="theme-opt" data-exp-type="income" role="radio" aria-checked="false">Income</button>
+            </div>
+
+            <div class="field">
+              <label for="exp-amount">Amount (₹)</label>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="exp-amount"
+                placeholder="e.g. 250"
+                autocomplete="off"
+                required
+              />
+              <div class="quick-amounts" id="exp-quick-amounts">
+                <button type="button" class="quick-amt-chip" data-amt="50">+₹50</button>
+                <button type="button" class="quick-amt-chip" data-amt="100">+₹100</button>
+                <button type="button" class="quick-amt-chip" data-amt="200">+₹200</button>
+                <button type="button" class="quick-amt-chip" data-amt="500">+₹500</button>
+                <button type="button" class="quick-amt-chip quick-amt-clear" data-amt="clear" aria-label="Clear amount" title="Clear">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Category</label>
+              <div class="pill-select" id="exp-form-cats" role="radiogroup" aria-label="Expense category"></div>
+            </div>
+
+            <div class="field">
+              <label>Payment mode</label>
+              <div class="pill-select" id="exp-form-modes" role="radiogroup" aria-label="Payment mode">
+                <button type="button" class="filter-pill is-active" data-mode="upi" role="radio" aria-checked="true">UPI</button>
+                <button type="button" class="filter-pill" data-mode="card" role="radio" aria-checked="false">Card</button>
+                <button type="button" class="filter-pill" data-mode="cash" role="radio" aria-checked="false">Cash</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Date</label>
+              <input type="hidden" id="exp-date" value="" />
+              <div class="date-quick-row" id="exp-date-quick">
+                <button type="button" class="filter-pill is-active" data-date-preset="today">Today</button>
+                <button type="button" class="filter-pill" data-date-preset="yesterday">Yesterday</button>
+                <button type="button" class="filter-pill" id="btn-toggle-cal" data-date-preset="custom">Pick date</button>
+              </div>
+              <div class="custom-cal" id="custom-cal" hidden>
+                <div class="cal-head">
+                  <button type="button" class="btn btn-ghost btn-icon" id="btn-cal-prev" aria-label="Previous month">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <strong id="cal-month-label">May 2026</strong>
+                  <button type="button" class="btn btn-ghost btn-icon" id="btn-cal-next" aria-label="Next month">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                </div>
+                <div class="cal-weekdays" aria-hidden="true">
+                  <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div class="cal-grid" id="cal-grid"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="exp-note">Note (optional)</label>
+              <input type="text" id="exp-note" placeholder="e.g. Lunch, Uber" maxlength="60" />
+            </div>
+
+            <p class="form-error" id="exp-form-error" hidden></p>
+            <p class="exp-saved-toast" id="exp-saved-toast" hidden></p>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-danger btn-icon" id="btn-delete-expense" aria-label="Delete expense" title="Delete" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12Z" /></svg>
+              </button>
+              <button type="button" class="btn btn-ghost btn-icon" id="btn-cancel-expense" aria-label="Done" title="Done">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+              <button type="submit" class="btn btn-primary" id="btn-save-expense">
+                <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                <span>Save</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Settings -->
+        <section id="view-settings" class="view" hidden>
+          <div class="hero-strip">
+            <h1>Settings</h1>
+            <p>Appearance, backup &amp; data transfer</p>
+          </div>
+
+          <div class="panel-card" id="theme-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Appearance</span>
+                <p class="panel-sub">Switch between light and dark mode</p>
+              </div>
+            </div>
+            <div class="theme-toggle" id="theme-toggle" role="radiogroup" aria-label="Appearance">
+              <button type="button" class="theme-opt is-active" data-theme-opt="light" role="radio" aria-checked="true">Light</button>
+              <button type="button" class="theme-opt" data-theme-opt="dark" role="radio" aria-checked="false">Dark</button>
+            </div>
+
+            <div class="panel-head theme-subhead">
+              <div>
+                <span class="label">Accent color</span>
+                <p class="panel-sub">Pick a theme color for cards, pills &amp; charts</p>
+              </div>
+            </div>
+            <div class="accent-grid" id="accent-picker" role="radiogroup" aria-label="Accent color">
+              <button type="button" class="accent-swatch is-active" data-accent="lime" role="radio" aria-checked="true" style="--swatch:#c2f92c">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Acid Lime</span>
+              </button>
+              <button type="button" class="accent-swatch" data-accent="sky" role="radio" aria-checked="false" style="--swatch:#a8e6ff">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Sky Blue</span>
+              </button>
+              <button type="button" class="accent-swatch" data-accent="yellow" role="radio" aria-checked="false" style="--swatch:#f6ff5c">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Electric Yellow</span>
+              </button>
+              <button type="button" class="accent-swatch" data-accent="mint" role="radio" aria-checked="false" style="--swatch:#92f2a5">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Mint Green</span>
+              </button>
+              <button type="button" class="accent-swatch" data-accent="lavender" role="radio" aria-checked="false" style="--swatch:#d8c2ff">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Soft Lavender</span>
+              </button>
+              <button type="button" class="accent-swatch" data-accent="coral" role="radio" aria-checked="false" style="--swatch:#ffb8a8">
+                <span class="accent-dot" aria-hidden="true"></span>
+                <span class="accent-name">Peach Coral</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-card" id="backup-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Backup &amp; Migrate</span>
+                <p class="panel-sub">Transfer via QR or Sync Link, or save a JSON backup</p>
+              </div>
+            </div>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-primary" id="btn-share-sync">Share / Copy Sync Link</button>
+              <div class="sheet-actions sheet-actions-row">
+                <button type="button" class="btn btn-ghost" id="btn-show-qr">Show QR</button>
+                <button type="button" class="btn btn-ghost" id="btn-scan-qr">Scan QR</button>
+              </div>
+            </div>
+            <div class="qr-box" id="qr-box" hidden>
+              <div class="qr-canvas" id="qr-canvas"></div>
+              <p class="qr-caption">Scan with EMI Tracker on your other phone to import all EMIs.</p>
+            </div>
+            <div class="qr-scan-box" id="qr-scan-box" hidden>
+              <div class="qr-video-wrap">
+                <video id="qr-video" playsinline muted autoplay></video>
+                <div class="qr-reticle" aria-hidden="true"></div>
+              </div>
+              <p class="qr-caption">Point camera at the QR code on your other device.</p>
+            </div>
+            <div class="sheet-divider"><span>Or file backup</span></div>
+            <div class="sheet-actions sheet-actions-row">
+              <button type="button" class="btn btn-ghost" id="btn-export">Export JSON</button>
+              <button type="button" class="btn btn-ghost" id="btn-import">Import JSON</button>
+              <input
+                type="file"
+                id="import-file"
+                accept="application/json,.json"
+                hidden
+              />
+            </div>
+            <p class="data-status" id="data-status" hidden></p>
+          </div>
         </section>
       </main>
 
@@ -356,14 +667,14 @@
           </svg>
         </button>
 
-        <button type="button" class="dock-item" id="dock-schedule" aria-label="Schedule">
+        <button type="button" class="dock-item" id="dock-schedule" aria-label="Schedule & EMIs">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="5" width="18" height="16" rx="3" />
             <path d="M8 3v4M16 3v4M3 10h18" />
           </svg>
         </button>
-      
-        <button type="button" class="dock-item dock-item-add" id="dock-add" aria-label="Add EMI">
+
+        <button type="button" class="dock-item dock-item-add" id="dock-add" aria-label="Add Expense or EMI">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -371,60 +682,71 @@
 
         
 
-        <button type="button" class="dock-item" id="dock-loans" aria-label="Your EMIs">
+        <button type="button" class="dock-item" id="dock-expenses" aria-label="Expenses">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="6" width="18" height="12" rx="2.5" />
-            <path d="M3 10h18M7 14h4" />
+            <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" />
+            <path d="M16 12h4M8 9h4" />
           </svg>
         </button>
-        <button type="button" class="dock-item" id="dock-backup" aria-label="Backup">
+        <button type="button" class="dock-item" id="dock-settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
           </svg>
         </button>
       </nav>
 
-      <!-- Backup & Restore Bottom Sheet -->
-      <div class="sheet-backdrop" id="backup-sheet" hidden>
-        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <!-- Add Category Bottom Sheet -->
+      <div class="sheet-backdrop" id="add-cat-sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title">
           <div class="sheet-handle" aria-hidden="true"></div>
           <div class="sheet-head">
             <div>
-              <h2 id="sheet-title">Backup &amp; Migrate</h2>
-              <p>Transfer instantly via QR or Sync Link, or save a JSON backup file.</p>
+              <h2 id="cat-sheet-title">New category</h2>
+              <p>Pick an icon and name for your category.</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sheet">Done</button>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-close-cat-sheet" aria-label="Close" title="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
           </div>
-          <div class="sheet-actions">
-            <button type="button" class="btn btn-primary" id="btn-share-sync">Share / Copy Sync Link</button>
-            <div class="sheet-actions sheet-actions-row">
-              <button type="button" class="btn btn-ghost" id="btn-show-qr">Show QR</button>
-              <button type="button" class="btn btn-ghost" id="btn-scan-qr">Scan QR</button>
+          <div class="field">
+            <label for="new-cat-input">Category name</label>
+            <input type="text" id="new-cat-input" placeholder="e.g. Coffee, Rent, Gym" maxlength="24" />
+          </div>
+          <div class="field" style="margin-top:0.85rem">
+            <label>Icon</label>
+            <div class="icon-picker-grid" id="cat-icon-grid" role="radiogroup" aria-label="Category icon"></div>
+          </div>
+          <div class="form-actions" style="margin-top:1rem">
+            <button type="button" class="btn btn-primary" id="btn-save-cat">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Add Category</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick '+' Chooser Bottom Sheet -->
+      <div class="sheet-backdrop" id="add-chooser-sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <div>
+              <h2 id="chooser-title">Add new entry</h2>
+              <p>Log a daily expense or track a new EMI loan.</p>
             </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-chooser">Close</button>
           </div>
-          <div class="qr-box" id="qr-box" hidden>
-            <div class="qr-canvas" id="qr-canvas"></div>
-            <p class="qr-caption">Scan with EMI Tracker on your other phone to import all EMIs.</p>
+          <div class="chooser-grid">
+            <button type="button" class="chooser-card chooser-card-accent" id="btn-choose-expense">
+              <span class="chooser-title">Daily Expense</span>
+              <span class="chooser-sub">Food, UPI, bills, travel</span>
+            </button>
+            <button type="button" class="chooser-card" id="btn-choose-emi">
+              <span class="chooser-title">EMI / Loan</span>
+              <span class="chooser-sub">Monthly reducing-balance</span>
+            </button>
           </div>
-          <div class="qr-scan-box" id="qr-scan-box" hidden>
-            <div class="qr-video-wrap">
-              <video id="qr-video" playsinline muted autoplay></video>
-              <div class="qr-reticle" aria-hidden="true"></div>
-            </div>
-            <p class="qr-caption">Point camera at the QR code on your other device.</p>
-          </div>
-          <div class="sheet-divider"><span>Or file backup</span></div>
-          <div class="sheet-actions sheet-actions-row">
-            <button type="button" class="btn btn-ghost" id="btn-export">Export JSON</button>
-            <button type="button" class="btn btn-ghost" id="btn-import">Import JSON</button>
-            <input
-              type="file"
-              id="import-file"
-              accept="application/json,.json"
-              hidden
-            />
-          </div>
-          <p class="data-status" id="data-status" hidden></p>
         </div>
       </div>
 
@@ -448,7 +770,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=26"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>
