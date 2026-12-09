@@ -1,9 +1,9 @@
-const CACHE_NAME = "emi-tracker-v15";
+const CACHE_NAME = "emi-tracker-v16";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=16",
+  "./app.js?v=16",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -43,7 +43,7 @@ self.addEventListener("fetch", (event) => {
 
   // Network-first for app shell so updates roll out cleanly, with offline cache fallback
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-cache" })
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
