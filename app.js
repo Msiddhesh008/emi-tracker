@@ -1460,7 +1460,7 @@
         schedule[i].paid = Boolean(paidFlags[i]);
       }
       restored.push({
-        id: createId(),
+        id: uid(),
         lender: String(lender),
         principal: p,
         annualRate: r,
