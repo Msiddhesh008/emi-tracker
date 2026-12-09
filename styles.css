@@ -1328,6 +1328,15 @@ input {
   background: var(--surface-dark);
 }
 
+:root[data-theme="dark"] .lender-bar-track {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="dark"] .lender-bar-fill,
+:root[data-theme="dark"] .lender-bar-fill.is-top {
+  background: var(--brand);
+}
+
 .chart-empty,
 .month-empty {
   margin: 0.25rem 0;
