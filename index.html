@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=16" />
+    <link rel="stylesheet" href="styles.css?v=17" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -48,7 +48,9 @@
                 <span class="label">Pending total</span>
                 <strong class="hero-figure" id="sum-pending">₹0</strong>
               </div>
-              <span class="hero-pill" id="sum-loans">0 active</span>
+              <div class="hero-notch">
+                <span class="hero-pill" id="sum-loans">0 active</span>
+              </div>
             </div>
 
             <div class="metric-block">
@@ -292,9 +294,8 @@
                 <span class="label">Pending amount</span>
                 <strong class="hero-figure" id="detail-pending">₹0</strong>
               </div>
-              <div class="hero-pills">
+              <div class="hero-notch">
                 <span class="hero-pill" id="detail-emi">₹0/mo</span>
-                <span class="hero-pill hero-pill-muted" id="detail-tenure">0 mo left</span>
               </div>
             </div>
 
@@ -326,9 +327,12 @@
               </div>
             </div>
 
-            <div class="hero-next">
-              <span class="label">Next due</span>
-              <strong id="detail-next">—</strong>
+            <div class="hero-next hero-next-row">
+              <div>
+                <span class="label">Next due</span>
+                <strong id="detail-next">—</strong>
+              </div>
+              <span class="hero-next-tenure" id="detail-tenure">0 mo left</span>
             </div>
           </div>
 

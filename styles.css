@@ -144,11 +144,12 @@ input {
   max-width: 34ch;
 }
 
-/* Solid Acid Lime Hero Card */
+/* Solid Acid Lime Hero Card (Folder-Notch Top-Right Cutout) */
 .hero-panel {
+  position: relative;
   background: var(--brand);
   color: var(--brand-ink);
-  border-radius: var(--radius);
+  border-radius: var(--radius) 0 var(--radius) var(--radius);
   padding: 1.3rem 1.3rem;
   margin-bottom: 1rem;
   display: flex;
@@ -161,6 +162,46 @@ input {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
+  padding-right: 7.75rem;
+}
+
+.hero-notch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--bg);
+  padding: 0 0 0.65rem 0.75rem;
+  border-bottom-left-radius: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.hero-notch .hero-pill {
+  padding: 0.62rem 1.25rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.hero-notch::before,
+.hero-notch::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background: radial-gradient(circle at 0 100%, transparent 24px, var(--bg) 24.5px);
+  pointer-events: none;
+}
+
+.hero-notch::before {
+  top: 0;
+  left: -24px;
+}
+
+.hero-notch::after {
+  bottom: -24px;
+  right: 0;
 }
 
 .hero-panel .label {
@@ -287,6 +328,21 @@ input {
   font-weight: 700;
   color: var(--brand-ink);
   word-break: break-word;
+}
+
+.hero-next-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hero-next-tenure {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brand-ink);
+  opacity: 0.72;
+  white-space: nowrap;
 }
 
 .section-head {
