@@ -27,14 +27,19 @@
 
   const els = {
     viewDashboard: document.getElementById("view-dashboard"),
+    viewSchedule: document.getElementById("view-schedule"),
+    viewLoans: document.getElementById("view-loans"),
     viewForm: document.getElementById("view-form"),
     viewDetail: document.getElementById("view-detail"),
     btnBack: document.getElementById("btn-back"),
     btnInstall: document.getElementById("btn-install"),
     topbarSub: document.getElementById("topbar-sub"),
     dockHome: document.getElementById("dock-home"),
+    dockSchedule: document.getElementById("dock-schedule"),
     dockAdd: document.getElementById("dock-add"),
+    dockLoans: document.getElementById("dock-loans"),
     dockBackup: document.getElementById("dock-backup"),
+    loanFilters: document.getElementById("loan-filters"),
     backupSheet: document.getElementById("backup-sheet"),
     btnCloseSheet: document.getElementById("btn-close-sheet"),
     installSheet: document.getElementById("install-sheet"),
@@ -52,8 +57,14 @@
     sumNext: document.getElementById("sum-next"),
     paidChart: document.getElementById("paid-chart"),
     chartReadout: document.getElementById("chart-readout"),
+    splitChart: document.getElementById("split-chart"),
+    upcomingChart: document.getElementById("upcoming-chart"),
+    upcomingChartReadout: document.getElementById("upcoming-chart-readout"),
+    lenderChart: document.getElementById("lender-chart"),
     monthlyDeductions: document.getElementById("monthly-deductions"),
     btnToggleMonths: document.getElementById("btn-toggle-months"),
+    homeMonthlyDeductions: document.getElementById("home-monthly-deductions"),
+    btnOpenSchedule: document.getElementById("btn-open-schedule"),
     loanList: document.getElementById("loan-list"),
     emptyLoans: document.getElementById("empty-loans"),
     btnAdd: document.getElementById("btn-add"),
@@ -97,9 +108,11 @@
   let loans = [];
   /** @type {string | null} */
   let activeLoanId = null;
-  /** @type {"dashboard" | "form" | "detail"} */
+  /** @type {"dashboard" | "schedule" | "loans" | "form" | "detail"} */
   let currentView = "dashboard";
-  let showAllUpcomingMonths = false;
+  let showAllUpcomingMonths = true;
+  /** @type {"all" | "active" | "paid"} */
+  let loanFilter = "all";
 
   // —— Money / date helpers ——
 
@@ -516,25 +529,8 @@
     });
   }
 
-  function renderMonthlyDeductions() {
-    if (!els.monthlyDeductions) return;
-    const months = getMonthlyUpcoming(loans);
-    if (!months.length) {
-      if (els.btnToggleMonths) els.btnToggleMonths.hidden = true;
-      els.monthlyDeductions.innerHTML = `<p class="month-empty">All dues cleared.</p>`;
-      return;
-    }
-
-    if (els.btnToggleMonths) {
-      els.btnToggleMonths.hidden = months.length <= 1;
-      els.btnToggleMonths.textContent = showAllUpcomingMonths
-        ? "Show less"
-        : `See all (${months.length})`;
-    }
-
-    const visibleMonths = showAllUpcomingMonths ? months : months.slice(0, 1);
-
-    els.monthlyDeductions.innerHTML = visibleMonths
+  function buildMonthsHtml(list) {
+    return list
       .map((m) => {
         const countText = `${m.items.length} ${m.items.length === 1 ? "EMI" : "EMIs"}`;
         const sortedItems = m.items
@@ -568,6 +564,40 @@
       .join("");
   }
 
+  function renderMonthlyDeductions() {
+    const months = getMonthlyUpcoming(loans);
+
+    if (els.homeMonthlyDeductions) {
+      if (!months.length) {
+        if (els.btnOpenSchedule) els.btnOpenSchedule.hidden = true;
+        els.homeMonthlyDeductions.innerHTML = `<p class="month-empty">All dues cleared.</p>`;
+      } else {
+        if (els.btnOpenSchedule) {
+          els.btnOpenSchedule.hidden = months.length <= 1;
+          els.btnOpenSchedule.textContent = `See all (${months.length})`;
+        }
+        els.homeMonthlyDeductions.innerHTML = buildMonthsHtml(months.slice(0, 1));
+      }
+    }
+
+    if (!els.monthlyDeductions) return;
+    if (!months.length) {
+      if (els.btnToggleMonths) els.btnToggleMonths.hidden = true;
+      els.monthlyDeductions.innerHTML = `<p class="month-empty">All dues cleared.</p>`;
+      return;
+    }
+
+    if (els.btnToggleMonths) {
+      els.btnToggleMonths.hidden = months.length <= 1;
+      els.btnToggleMonths.textContent = showAllUpcomingMonths
+        ? "Show less"
+        : `See all (${months.length})`;
+    }
+
+    const visibleMonths = showAllUpcomingMonths ? months : months.slice(0, 1);
+    els.monthlyDeductions.innerHTML = buildMonthsHtml(visibleMonths);
+  }
+
   // —— Storage ——
 
   function loadLoans() {
@@ -593,23 +623,35 @@
 
   // —— Views ——
 
-  /** @param {"dashboard" | "form" | "detail"} view */
+  /** @param {"dashboard" | "schedule" | "loans" | "form" | "detail"} view */
   function showView(view) {
     currentView = view;
     els.viewDashboard.hidden = view !== "dashboard";
+    if (els.viewSchedule) els.viewSchedule.hidden = view !== "schedule";
+    if (els.viewLoans) els.viewLoans.hidden = view !== "loans";
     els.viewForm.hidden = view !== "form";
     els.viewDetail.hidden = view !== "detail";
-    if (els.btnBack) els.btnBack.hidden = view === "dashboard";
-    els.dockHome.classList.toggle("is-active", view === "dashboard");
+    if (els.btnBack) els.btnBack.hidden = view === "dashboard" || view === "schedule" || view === "loans";
+    els.dockHome?.classList.toggle("is-active", view === "dashboard");
+    els.dockSchedule?.classList.toggle("is-active", view === "schedule");
+    els.dockLoans?.classList.toggle("is-active", view === "loans" || view === "detail");
 
     if (view === "dashboard") {
       if (els.topbarSub) els.topbarSub.textContent = "All your dues, one place";
       renderDashboard();
+    } else if (view === "schedule") {
+      if (els.topbarSub) els.topbarSub.textContent = "Upcoming schedule";
+      renderMonthlyDeductions();
+    } else if (view === "loans") {
+      if (els.topbarSub) els.topbarSub.textContent = "Your EMIs";
+      renderLoansList();
     } else if (view === "form") {
       if (els.topbarSub) els.topbarSub.textContent = els.loanId.value ? "Edit loan" : "New loan";
     } else {
       if (els.topbarSub) els.topbarSub.textContent = "Dues & payments";
     }
+
+    window.scrollTo(0, 0);
   }
 
   function renderDashboard() {
@@ -657,9 +699,193 @@
 
     renderPaidChart();
     renderMonthlyDeductions();
+    renderSplitChart();
+    renderUpcomingBarChart();
+    renderLenderBreakdown();
+    renderLoansList();
+  }
 
+  function renderSplitChart() {
+    if (!els.splitChart) return;
+    const totalPrincipal = loans.reduce((sum, l) => sum + Number(l.principal || 0), 0);
+    const totalInterest = loans.reduce((sum, l) => sum + getTotalInterest(l), 0);
+    const grandTotal = totalPrincipal + totalInterest;
+
+    if (grandTotal <= 0) {
+      els.splitChart.innerHTML = `<p class="chart-empty">Add an EMI to see principal vs interest split.</p>`;
+      return;
+    }
+
+    const principalPct = Math.round((totalPrincipal / grandTotal) * 100);
+    const interestPct = 100 - principalPct;
+    const r = 46;
+    const c = 2 * Math.PI * r;
+    const interestDash = (interestPct / 100) * c;
+    const principalDash = c - interestDash;
+
+    els.splitChart.innerHTML = `
+      <div class="donut-wrap">
+        <svg viewBox="0 0 120 120" class="donut-svg" role="img" aria-label="Principal ${principalPct}% and Interest ${interestPct}%">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(11,14,12,0.08)" stroke-width="16" />
+          <circle
+            cx="60"
+            cy="60"
+            r="${r}"
+            fill="none"
+            stroke="#0B0E0C"
+            stroke-width="16"
+            stroke-dasharray="${principalDash} ${c}"
+            transform="rotate(-90 60 60)"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r="${r}"
+            fill="none"
+            stroke="#C2F92C"
+            stroke-width="16"
+            stroke-dasharray="${interestDash} ${c}"
+            stroke-dashoffset="${-principalDash}"
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
+        <div class="donut-center">
+          <strong>${interestPct}%</strong>
+          <span>Interest</span>
+        </div>
+      </div>
+      <div class="split-legend">
+        <div class="split-legend-item">
+          <span class="split-dot split-dot-dark"></span>
+          <div>
+            <span class="split-name">Principal (${principalPct}%)</span>
+            <strong>${formatINR(totalPrincipal)}</strong>
+          </div>
+        </div>
+        <div class="split-legend-item">
+          <span class="split-dot split-dot-lime"></span>
+          <div>
+            <span class="split-name">Total interest (${interestPct}%)</span>
+            <strong>${formatINR(totalInterest)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUpcomingBarChart() {
+    if (!els.upcomingChart) return;
+    const months = getMonthlyUpcoming(loans).slice(0, 6);
+    if (!months.length) {
+      if (els.upcomingChartReadout) els.upcomingChartReadout.textContent = "—";
+      els.upcomingChart.innerHTML = `<p class="chart-empty">No upcoming deductions scheduled.</p>`;
+      return;
+    }
+
+    const W = 340;
+    const H = 152;
+    const padL = 44;
+    const padR = 12;
+    const padT = 14;
+    const padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxVal = Math.max(...months.map((m) => m.total), 1);
+    const baseY = padT + plotH;
+    const midY = round2(padT + plotH / 2);
+
+    const slotW = plotW / months.length;
+    const barW = Math.min(34, Math.max(18, slotW * 0.56));
+
+    const bars = months
+      .map((m, i) => {
+        const h = Math.max(6, round2((m.total / maxVal) * plotH));
+        const x = round2(padL + i * slotW + (slotW - barW) / 2);
+        const y = round2(baseY - h);
+        const cx = round2(x + barW / 2);
+        const shortLabel = formatMonthLabel(m.ym, true);
+        const fill = i === 0 ? "#C2F92C" : "#2A302C";
+        return `
+          <g class="bar-point" data-idx="${i}">
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="8" fill="${fill}" class="bar-rect" />
+            <text x="${cx}" y="${H - 6}" text-anchor="middle" fill="#8e9792" font-size="10" font-weight="600">${shortLabel}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    els.upcomingChart.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Upcoming 6-month EMI outflow bar chart">
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
+        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal)}</text>
+        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal / 2)}</text>
+        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
+        ${bars}
+      </svg>
+    `;
+
+    const selectBar = (idx) => {
+      const m = months[idx];
+      if (!m) return;
+      if (els.upcomingChartReadout) {
+        els.upcomingChartReadout.textContent = `${formatMonthLabel(m.ym, false)} · ${formatINR(m.total)}`;
+      }
+      els.upcomingChart.querySelectorAll(".bar-rect").forEach((rect, i) => {
+        rect.setAttribute("fill", i === idx ? "#C2F92C" : "#2A302C");
+      });
+    };
+
+    selectBar(0);
+
+    els.upcomingChart.querySelectorAll(".bar-point").forEach((g) => {
+      const idx = Number(g.getAttribute("data-idx"));
+      g.addEventListener("click", () => selectBar(idx));
+      g.addEventListener("mouseenter", () => selectBar(idx));
+    });
+  }
+
+  function renderLenderBreakdown() {
+    if (!els.lenderChart) return;
+    const rows = loans
+      .map((l) => ({ id: l.id, lender: l.lender, pending: getPendingAmount(l) }))
+      .filter((r) => r.pending > 0)
+      .sort((a, b) => b.pending - a.pending);
+
+    const totalPending = rows.reduce((sum, r) => sum + r.pending, 0);
+    if (!rows.length || totalPending <= 0) {
+      els.lenderChart.innerHTML = `<p class="chart-empty">No pending balances across lenders.</p>`;
+      return;
+    }
+
+    els.lenderChart.innerHTML = rows
+      .map((r, i) => {
+        const pct = Math.max(1, Math.round((r.pending / totalPending) * 100));
+        return `
+          <div class="lender-bar-row">
+            <div class="lender-bar-head">
+              <span class="lender-bar-name">${escapeHtml(r.lender)}</span>
+              <span class="lender-bar-val ${i === 0 ? "is-top" : ""}">${formatINR(r.pending)} · ${pct}%</span>
+            </div>
+            <div class="lender-bar-track">
+              <div class="lender-bar-fill ${i === 0 ? "is-top" : ""}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderLoansList() {
+    if (!els.loanList) return;
     els.loanList.innerHTML = "";
-    const sorted = loans.slice().sort((a, b) => {
+    const filtered = loans.filter((l) => {
+      if (loanFilter === "active") return isLoanActive(l);
+      if (loanFilter === "paid") return !isLoanActive(l);
+      return true;
+    });
+    const sorted = filtered.slice().sort((a, b) => {
       const na = getNextDue(a);
       const nb = getNextDue(b);
       if (!na && !nb) return a.lender.localeCompare(b.lender);
@@ -668,7 +894,15 @@
       return na.dueDate.localeCompare(nb.dueDate);
     });
 
-    els.emptyLoans.hidden = sorted.length > 0;
+    if (els.emptyLoans) {
+      els.emptyLoans.hidden = sorted.length > 0;
+      if (sorted.length === 0) {
+        els.emptyLoans.textContent =
+          loans.length === 0
+            ? "No EMIs yet. Tap + to add your first loan."
+            : `No ${loanFilter} EMIs found.`;
+      }
+    }
 
     for (const loan of sorted) {
       const pending = getPendingAmount(loan);
@@ -1110,6 +1344,10 @@
     showAllUpcomingMonths = !showAllUpcomingMonths;
     renderMonthlyDeductions();
   });
+  els.btnOpenSchedule?.addEventListener("click", () => {
+    showView("schedule");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   els.btnExport.addEventListener("click", exportLoansJson);
   els.btnImport.addEventListener("click", () => els.importFile.click());
   els.importFile.addEventListener("change", onImportFileChange);
@@ -1126,16 +1364,39 @@
     els.dockBackup.classList.remove("is-active");
   }
 
-  els.dockHome.addEventListener("click", () => {
+  els.dockHome?.addEventListener("click", () => {
     closeBackupSheet();
     showView("dashboard");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  els.dockAdd.addEventListener("click", () => {
+  els.dockSchedule?.addEventListener("click", () => {
+    closeBackupSheet();
+    showView("schedule");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  els.dockAdd?.addEventListener("click", () => {
     closeBackupSheet();
     openAddForm();
   });
-  els.dockBackup.addEventListener("click", openBackupSheet);
+  els.dockLoans?.addEventListener("click", () => {
+    closeBackupSheet();
+    showView("loans");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  els.dockBackup?.addEventListener("click", openBackupSheet);
+  els.loanFilters?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    const next = btn.getAttribute("data-filter");
+    if (next !== "all" && next !== "active" && next !== "paid") return;
+    loanFilter = next;
+    els.loanFilters.querySelectorAll(".filter-pill").forEach((el) => {
+      const active = el.getAttribute("data-filter") === loanFilter;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-selected", String(active));
+    });
+    renderLoansList();
+  });
   els.btnCloseSheet.addEventListener("click", closeBackupSheet);
   els.backupSheet.addEventListener("click", (e) => {
     if (e.target === els.backupSheet) closeBackupSheet();

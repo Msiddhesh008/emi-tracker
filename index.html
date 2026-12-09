@@ -96,25 +96,89 @@
             <div class="chart-wrap" id="paid-chart"></div>
           </div>
 
+
+          <div class="panel-card" id="split-chart-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Principal vs interest</span>
+                <p class="panel-sub">Total borrowing cost breakdown</p>
+              </div>
+            </div>
+            <div class="split-chart" id="split-chart"></div>
+          </div>
+
+          <div class="panel-card" id="lender-chart-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Pending by lender</span>
+                <p class="panel-sub">Share of remaining balance</p>
+              </div>
+            </div>
+            <div class="lender-bars" id="lender-chart"></div>
+          </div>
+
+
+          <div class="panel-card panel-card-dark" id="upcoming-chart-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Upcoming 6-month outflow</span>
+                <p class="panel-sub">Tap a bar to inspect monthly EMI load</p>
+              </div>
+              <span class="chart-readout" id="upcoming-chart-readout">—</span>
+            </div>
+            <div class="chart-wrap" id="upcoming-chart"></div>
+          </div>
+
+         
+
+
+          <div class="panel-card" id="home-monthly-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Upcoming by month</span>
+                <p class="panel-sub">Next month's scheduled deductions</p>
+              </div>
+              <button type="button" class="btn hero-pill btn-sm" id="btn-open-schedule" hidden>See all</button>
+            </div>
+            <div class="month-list" id="home-monthly-deductions"></div>
+          </div>
+        </section>
+
+        <!-- Schedule -->
+        <section id="view-schedule" class="view" hidden>
+          <div class="hero-strip">
+            <h1>Schedule</h1>
+            <p>Upcoming deductions &amp; monthly totals</p>
+          </div>
+
           <div class="panel-card" id="monthly-deductions-card">
             <div class="panel-head">
               <div>
                 <span class="label">Upcoming by month</span>
-                <p class="panel-sub">Next deductions &amp; monthly totals</p>
+                <p class="panel-sub">Every scheduled EMI grouped by month</p>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-months" hidden>See all</button>
+              <!-- <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-months" hidden>See all</button> -->
             </div>
             <div class="month-list" id="monthly-deductions"></div>
           </div>
+        </section>
 
-          <div class="section-head">
-            <h2>Your EMIs</h2>
-            <!-- <button type="button" class="btn btn-primary btn-sm" id="btn-add">Add EMI</button> -->
+        <!-- Loans -->
+        <section id="view-loans" class="view" hidden>
+          <div class="hero-strip">
+            <h1>Your EMIs</h1>
+            <p>Tap any loan to view or mark dues</p>
+          </div>
+
+          <div class="filter-pills" id="loan-filters" role="tablist" aria-label="Filter EMIs">
+            <button type="button" class="filter-pill is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-pill" data-filter="active" role="tab" aria-selected="false">Active</button>
+            <button type="button" class="filter-pill" data-filter="paid" role="tab" aria-selected="false">Paid</button>
           </div>
 
           <div id="loan-list" class="loan-list"></div>
           <p class="empty-state" id="empty-loans" hidden>
-            No EMIs yet. Add your first loan to see pending dues here.
+            No EMIs yet. Tap + to add your first loan.
           </p>
         </section>
 
@@ -282,23 +346,37 @@
 
       <!-- Fixed Bottom Dock -->
       <nav class="bottom-dock" aria-label="App navigation">
-        <button type="button" class="dock-item is-active" id="dock-home">
+        <button type="button" class="dock-item is-active" id="dock-home" aria-label="Overview">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z" />
           </svg>
-          <!-- <span>Overview</span> -->
         </button>
+
+        <button type="button" class="dock-item" id="dock-schedule" aria-label="Schedule">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M8 3v4M16 3v4M3 10h18" />
+          </svg>
+        </button>
+      
         <button type="button" class="dock-item dock-item-add" id="dock-add" aria-label="Add EMI">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
-          <!-- <span>Add EMI</span> -->
         </button>
-        <button type="button" class="dock-item" id="dock-backup">
+
+        
+
+        <button type="button" class="dock-item" id="dock-loans" aria-label="Your EMIs">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="2.5" />
+            <path d="M3 10h18M7 14h4" />
+          </svg>
+        </button>
+        <button type="button" class="dock-item" id="dock-backup" aria-label="Backup">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
           </svg>
-          <!-- <span>Backup</span> -->
         </button>
       </nav>
 

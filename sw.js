@@ -1,4 +1,4 @@
-const CACHE_NAME = "emi-tracker-v4";
+const CACHE_NAME = "emi-tracker-v8";
 const ASSETS = [
   "./",
   "./index.html",
