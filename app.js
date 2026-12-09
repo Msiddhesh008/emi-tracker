@@ -1433,6 +1433,9 @@
   async function decodeSyncPayload(token) {
     const mode = token.slice(0, 2);
     const body = token.slice(2);
+    // #region agent log
+    fetch('http://127.0.0.1:7739/ingest/5eb51689-e4e7-4aa8-abbd-338e5f9242a4',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'adc6a1'},body:JSON.stringify({sessionId:'adc6a1',runId:'run2',hypothesisId:'E',location:'app.js:decodeSyncPayload:entry',message:'decoding token',data:{mode,bodyLen:body.length,hasDecomp:typeof DecompressionStream === 'function'},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     const bytes = base64UrlToBytes(body);
     let text;
     if (mode === "c." && typeof DecompressionStream === "function") {
@@ -1445,7 +1448,7 @@
     } else if (mode === "p.") {
       text = new TextDecoder().decode(bytes);
     } else {
-      throw new Error("Unsupported sync format");
+      throw new Error("Unsupported sync format: " + mode);
     }
     const tuples = JSON.parse(text);
     if (!Array.isArray(tuples)) throw new Error("Invalid sync data");
@@ -1677,8 +1680,11 @@
                 stopQrScan();
                 try {
                   await importFromSyncToken(token, true);
-                } catch {
-                  setDataStatus("Could not decode that QR code.", true);
+                } catch (err) {
+                  // #region agent log
+                  fetch('http://127.0.0.1:7739/ingest/5eb51689-e4e7-4aa8-abbd-338e5f9242a4',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'adc6a1'},body:JSON.stringify({sessionId:'adc6a1',runId:'run2',hypothesisId:'F',location:'app.js:toggleQrScan:catch',message:'qr decode failed',data:{errName:err?.name,errMsg:String(err?.message||err),tokenPrefix:token.slice(0,20)},timestamp:Date.now()})}).catch(()=>{});
+                  // #endregion
+                  setDataStatus(`Could not decode QR (v15): ${err?.name || "Error"} - ${err?.message || err}`, true);
                 }
                 return;
               }
