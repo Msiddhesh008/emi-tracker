@@ -613,7 +613,12 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed;
+      return parsed.map((l) => {
+        if (l && !Array.isArray(l.schedule) && Array.isArray(l.schedule?.schedule)) {
+          return { ...l, schedule: l.schedule.schedule };
+        }
+        return l;
+      });
     } catch {
       return [];
     }
@@ -1454,7 +1459,7 @@
       const n = Number(tenureMonths);
       const d = Number(deductionDay);
       if (!lender || !Number.isFinite(p) || p <= 0 || !Number.isFinite(n) || n < 1) continue;
-      const schedule = buildSchedule(p, r, n, d, String(startDate));
+      const { emiAmount, schedule } = buildSchedule(p, r, n, d, String(startDate));
       const paidFlags = decodePaidMask(String(mask || ""), schedule.length);
       for (let i = 0; i < schedule.length; i++) {
         schedule[i].paid = Boolean(paidFlags[i]);
@@ -1467,7 +1472,7 @@
         tenureMonths: n,
         deductionDay: d,
         startDate: String(startDate),
-        emiAmount: calculateEmi(p, r, n),
+        emiAmount,
         schedule,
       });
     }
@@ -1485,30 +1490,61 @@
     return `${base}#sync=${token}`;
   }
 
+  let cachedSyncUrl = "";
+
+  function fallbackCopyText(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   async function shareOrCopySyncLink() {
     if (!loans.length) {
       setDataStatus("Add at least one EMI before sharing a sync link.", true);
       return;
     }
     try {
-      const url = await buildSyncUrl();
+      const url = cachedSyncUrl || (await buildSyncUrl());
       if (navigator.share) {
-        await navigator.share({
-          title: "EMI Tracker Sync",
-          text: `Import ${loans.length} ${loans.length === 1 ? "EMI" : "EMIs"} into EMI Tracker`,
-          url,
-        });
-        setDataStatus("Sync link shared.");
-        return;
+        try {
+          await navigator.share({
+            title: "EMI Tracker Sync",
+            text: `Import ${loans.length} ${loans.length === 1 ? "EMI" : "EMIs"} into EMI Tracker`,
+            url,
+          });
+          setDataStatus("Sync link shared.");
+          return;
+        } catch (shareErr) {
+          if (shareErr && shareErr.name === "AbortError") return;
+          // fall through to clipboard copy
+        }
       }
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
+        try {
+          await navigator.clipboard.writeText(url);
+          setDataStatus("Sync link copied! Open it on your other device.");
+          return;
+        } catch {
+          // fall through to execCommand copy
+        }
+      }
+      if (fallbackCopyText(url)) {
         setDataStatus("Sync link copied! Open it on your other device.");
         return;
       }
       window.prompt("Copy this Sync Link:", url);
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
+    } catch {
       setDataStatus("Could not share sync link.", true);
     }
   }
@@ -1683,6 +1719,14 @@
   function openBackupSheet() {
     els.backupSheet.hidden = false;
     els.dockBackup.classList.add("is-active");
+    cachedSyncUrl = "";
+    if (loans.length) {
+      buildSyncUrl()
+        .then((u) => {
+          cachedSyncUrl = u;
+        })
+        .catch(() => {});
+    }
   }
 
   function closeBackupSheet() {
