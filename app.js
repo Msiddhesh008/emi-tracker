@@ -50,6 +50,10 @@
     sumInterestBar: document.getElementById("sum-interest-bar"),
     sumLoans: document.getElementById("sum-loans"),
     sumNext: document.getElementById("sum-next"),
+    paidChart: document.getElementById("paid-chart"),
+    chartReadout: document.getElementById("chart-readout"),
+    monthlyDeductions: document.getElementById("monthly-deductions"),
+    btnToggleMonths: document.getElementById("btn-toggle-months"),
     loanList: document.getElementById("loan-list"),
     emptyLoans: document.getElementById("empty-loans"),
     btnAdd: document.getElementById("btn-add"),
@@ -95,6 +99,7 @@
   let activeLoanId = null;
   /** @type {"dashboard" | "form" | "detail"} */
   let currentView = "dashboard";
+  let showAllUpcomingMonths = false;
 
   // —— Money / date helpers ——
 
@@ -329,6 +334,240 @@
     return getPendingTenure(loan) > 0;
   }
 
+  /** @param {string} ym "YYYY-MM" */
+  function formatMonthLabel(ym, shortOnly = false) {
+    const [y, m] = ym.split("-").map(Number);
+    const d = new Date(y, m - 1, 1);
+    return new Intl.DateTimeFormat("en-IN", {
+      month: "short",
+      ...(shortOnly ? {} : { year: "numeric" }),
+    }).format(d);
+  }
+
+  /** @param {Loan[]} list */
+  function getMonthlyUpcoming(list) {
+    /** @type {Map<string, { ym: string, total: number, items: { lender: string, emi: number, dueDate: string }[] }>} */
+    const map = new Map();
+    for (const loan of list) {
+      for (const item of loan.schedule) {
+        if (item.paid) continue;
+        const ym = item.dueDate.slice(0, 7);
+        let group = map.get(ym);
+        if (!group) {
+          group = { ym, total: 0, items: [] };
+          map.set(ym, group);
+        }
+        group.total = round2(group.total + item.emi);
+        group.items.push({
+          lender: loan.lender,
+          emi: item.emi,
+          dueDate: item.dueDate,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.ym.localeCompare(b.ym));
+  }
+
+  /** @param {Loan[]} list */
+  function getMonthlyPaidSeries(list) {
+    /** @type {Map<string, number>} */
+    const totals = new Map();
+    for (const loan of list) {
+      for (const item of loan.schedule) {
+        if (!item.paid) continue;
+        const ym = item.dueDate.slice(0, 7);
+        totals.set(ym, round2((totals.get(ym) || 0) + item.emi));
+      }
+    }
+    const keys = Array.from(totals.keys()).sort();
+    if (!keys.length) return [];
+
+    // Continuous timeline from first paid month to latest paid entry
+    const [sy, sm] = keys[0].split("-").map(Number);
+    const [ey, em] = keys[keys.length - 1].split("-").map(Number);
+    /** @type {{ ym: string, label: string, shortLabel: string, amount: number }[]} */
+    const series = [];
+    let y = sy;
+    let m = sm;
+    while (y < ey || (y === ey && m <= em)) {
+      const ym = `${y}-${String(m).padStart(2, "0")}`;
+      series.push({
+        ym,
+        label: formatMonthLabel(ym, false),
+        shortLabel: formatMonthLabel(ym, true),
+        amount: totals.get(ym) || 0,
+      });
+      m++;
+      if (m > 12) {
+        m = 1;
+        y++;
+      }
+    }
+    return series;
+  }
+
+  function renderPaidChart() {
+    const series = getMonthlyPaidSeries(loans);
+    if (!els.paidChart || !els.chartReadout) return;
+
+    if (!series.length) {
+      els.chartReadout.textContent = "—";
+      els.paidChart.innerHTML = `<p class="chart-empty">Mark EMIs paid to see your monthly neon trend.</p>`;
+      return;
+    }
+
+    const W = 360;
+    const H = 158;
+    const padL = 44;
+    const padR = 14;
+    const padT = 16;
+    const padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const maxVal = Math.max(...series.map((d) => d.amount), 1);
+    const stepX = series.length > 1 ? plotW / (series.length - 1) : 0;
+
+    const points = series.map((d, i) => {
+      const x = series.length > 1 ? padL + i * stepX : padL + plotW / 2;
+      const y = padT + plotH - (d.amount / maxVal) * plotH;
+      return { ...d, x: round2(x), y: round2(y) };
+    });
+
+    // Smooth cubic bezier path
+    let linePath = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length; i++) {
+      const prev = points[i - 1];
+      const curr = points[i];
+      const cx = round2((prev.x + curr.x) / 2);
+      linePath += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
+    }
+
+    const baseY = padT + plotH;
+    const areaPath =
+      points.length > 1
+        ? `${linePath} L ${points[points.length - 1].x} ${baseY} L ${points[0].x} ${baseY} Z`
+        : "";
+
+    const midY = round2(padT + plotH / 2);
+    const labelStride = series.length > 7 ? Math.ceil(series.length / 6) : 1;
+
+    const xLabels = points
+      .map((p, i) => {
+        const show = i === 0 || i === points.length - 1 || i % labelStride === 0;
+        if (!show) return "";
+        return `<text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="#6f8f76" font-size="10" font-weight="600">${p.shortLabel}</text>`;
+      })
+      .join("");
+
+    const dots = points
+      .map(
+        (p, i) => `
+        <g class="chart-point" data-idx="${i}">
+          <circle cx="${p.x}" cy="${p.y}" r="12" fill="transparent" class="chart-dot" />
+          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="#39ff14" stroke="#050805" stroke-width="2" class="chart-dot-visible" />
+        </g>`
+      )
+      .join("");
+
+    els.paidChart.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="EMI paid per month line chart">
+        <defs>
+          <linearGradient id="neonArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#39ff14" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#39ff14" stop-opacity="0" />
+          </linearGradient>
+          <filter id="neonLineGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(57,255,20,0.12)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(57,255,20,0.1)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(57,255,20,0.2)" />
+        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">${formatINR(maxVal)}</text>
+        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">${formatINR(maxVal / 2)}</text>
+        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">₹0</text>
+        ${areaPath ? `<path d="${areaPath}" fill="url(#neonArea)" />` : ""}
+        <path d="${linePath}" fill="none" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
+        ${xLabels}
+        ${dots}
+      </svg>
+    `;
+
+    const selectPoint = (idx) => {
+      const p = points[idx];
+      if (!p) return;
+      els.chartReadout.textContent = `${p.label} · ${formatINR(p.amount)}`;
+      els.paidChart.querySelectorAll(".chart-dot-visible").forEach((el, i) => {
+        el.setAttribute("r", i === idx ? "5.5" : "3.5");
+      });
+    };
+
+    selectPoint(points.length - 1);
+
+    els.paidChart.querySelectorAll(".chart-point").forEach((g) => {
+      const idx = Number(g.getAttribute("data-idx"));
+      g.addEventListener("click", () => selectPoint(idx));
+      g.addEventListener("mouseenter", () => selectPoint(idx));
+    });
+  }
+
+  function renderMonthlyDeductions() {
+    if (!els.monthlyDeductions) return;
+    const months = getMonthlyUpcoming(loans);
+    if (!months.length) {
+      if (els.btnToggleMonths) els.btnToggleMonths.hidden = true;
+      els.monthlyDeductions.innerHTML = `<p class="month-empty">All dues cleared.</p>`;
+      return;
+    }
+
+    if (els.btnToggleMonths) {
+      els.btnToggleMonths.hidden = months.length <= 1;
+      els.btnToggleMonths.textContent = showAllUpcomingMonths
+        ? "Show less"
+        : `See all (${months.length})`;
+    }
+
+    const visibleMonths = showAllUpcomingMonths ? months : months.slice(0, 1);
+
+    els.monthlyDeductions.innerHTML = visibleMonths
+      .map((m) => {
+        const countText = `${m.items.length} ${m.items.length === 1 ? "EMI" : "EMIs"}`;
+        const sortedItems = m.items
+          .slice()
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        const itemsHtml = sortedItems
+          .map(
+            (it) => `
+            <li class="month-item">
+              <div class="month-item-left">
+                <span class="month-item-lender">${escapeHtml(it.lender)}</span>
+                <span class="month-item-date">${formatDate(it.dueDate)}</span>
+              </div>
+              <strong class="month-item-amt">${formatINR(it.emi)}</strong>
+            </li>`
+          )
+          .join("");
+        return `
+          <div class="month-row">
+            <div class="month-row-top">
+              <div class="month-label-wrap">
+                <span class="month-label">${formatMonthLabel(m.ym, false)}</span>
+                <span class="month-count">${countText}</span>
+              </div>
+              <strong class="month-total">${formatINR(m.total)}</strong>
+            </div>
+            <ul class="month-items">${itemsHtml}</ul>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
   // —— Storage ——
 
   function loadLoans() {
@@ -415,6 +654,9 @@
     } else {
       els.sumNext.textContent = "No upcoming dues";
     }
+
+    renderPaidChart();
+    renderMonthlyDeductions();
 
     els.loanList.innerHTML = "";
     const sorted = loans.slice().sort((a, b) => {
@@ -864,6 +1106,10 @@
     if (activeLoanId) openEditForm(activeLoanId);
   });
   els.btnDeleteLoan.addEventListener("click", deleteActiveLoan);
+  els.btnToggleMonths?.addEventListener("click", () => {
+    showAllUpcomingMonths = !showAllUpcomingMonths;
+    renderMonthlyDeductions();
+  });
   els.btnExport.addEventListener("click", exportLoansJson);
   els.btnImport.addEventListener("click", () => els.importFile.click());
   els.importFile.addEventListener("change", onImportFileChange);

@@ -85,6 +85,28 @@
             </div>
           </div>
 
+          <div class="panel-card" id="paid-chart-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">EMI paid / month</span>
+                <p class="panel-sub">Monthly trend up to latest paid due</p>
+              </div>
+              <span class="chart-readout" id="chart-readout">—</span>
+            </div>
+            <div class="chart-wrap" id="paid-chart"></div>
+          </div>
+
+          <div class="panel-card" id="monthly-deductions-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Upcoming by month</span>
+                <p class="panel-sub">Next deductions &amp; monthly totals</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-months" hidden>See all</button>
+            </div>
+            <div class="month-list" id="monthly-deductions"></div>
+          </div>
+
           <div class="section-head">
             <h2>Your EMIs</h2>
             <!-- <button type="button" class="btn btn-primary btn-sm" id="btn-add">Add EMI</button> -->
