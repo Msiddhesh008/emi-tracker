@@ -31,20 +31,44 @@
             <p>Track Axio, IDFC, Snapmint and every other EMI in one view.</p>
           </div>
 
-          <div class="summary-grid" id="summary-grid">
-            <div class="summary-tile">
-              <span class="label">Pending total</span>
-              <strong id="sum-pending">₹0</strong>
+          <div class="hero-panel" id="summary-grid">
+            <div class="hero-top">
+              <div>
+                <span class="label">Pending total</span>
+                <strong class="hero-figure" id="sum-pending">₹0</strong>
+              </div>
+              <span class="hero-pill" id="sum-loans">0 active</span>
             </div>
-            <div class="summary-tile">
-              <span class="label">Total paid</span>
-              <strong id="sum-paid">₹0</strong>
+
+            <div class="metric-block">
+              <div class="metric-head">
+                <span class="label">Amount</span>
+                <span class="metric-total">Total <strong id="sum-total">₹0</strong></span>
+              </div>
+              <div class="metric-track">
+                <div class="metric-bar" id="sum-amount-bar"></div>
+              </div>
+              <div class="metric-sub">
+                <span>Paid <strong id="sum-paid">₹0</strong></span>
+                <span>Pending <strong id="sum-pending-sub">₹0</strong></span>
+              </div>
             </div>
-            <div class="summary-tile">
-              <span class="label">Active loans</span>
-              <strong id="sum-loans">0</strong>
+
+            <div class="metric-block">
+              <div class="metric-head">
+                <span class="label">Interest</span>
+                <span class="metric-total">Total <strong id="sum-interest">₹0</strong></span>
+              </div>
+              <div class="metric-track">
+                <div class="metric-bar metric-bar-interest" id="sum-interest-bar"></div>
+              </div>
+              <div class="metric-sub">
+                <span>Paid <strong id="sum-interest-paid">₹0</strong></span>
+                <span>Pending <strong id="sum-interest-pending">₹0</strong></span>
+              </div>
             </div>
-            <div class="summary-tile summary-tile-wide">
+
+            <div class="hero-next">
               <span class="label">Next deduction</span>
               <strong id="sum-next">—</strong>
             </div>
@@ -177,24 +201,47 @@
             <p id="detail-meta">—</p>
           </div>
 
-          <div class="summary-grid" id="detail-summary">
-            <div class="summary-tile">
-              <span class="label">Monthly EMI</span>
-              <strong id="detail-emi">₹0</strong>
+          <div class="hero-panel" id="detail-summary">
+            <div class="hero-top">
+              <div>
+                <span class="label">Pending amount</span>
+                <strong class="hero-figure" id="detail-pending">₹0</strong>
+              </div>
+              <div class="hero-pills">
+                <span class="hero-pill" id="detail-emi">₹0/mo</span>
+                <span class="hero-pill hero-pill-muted" id="detail-tenure">0 mo left</span>
+              </div>
             </div>
-            <div class="summary-tile">
-              <span class="label">Pending amount</span>
-              <strong id="detail-pending">₹0</strong>
+
+            <div class="metric-block">
+              <div class="metric-head">
+                <span class="label">Amount</span>
+                <span class="metric-total">Total <strong id="detail-total">₹0</strong></span>
+              </div>
+              <div class="metric-track">
+                <div class="metric-bar" id="detail-amount-bar"></div>
+              </div>
+              <div class="metric-sub">
+                <span>Paid <strong id="detail-paid">₹0</strong></span>
+                <span>Pending <strong id="detail-pending-sub">₹0</strong></span>
+              </div>
             </div>
-            <div class="summary-tile">
-              <span class="label">Paid amount</span>
-              <strong id="detail-paid">₹0</strong>
+
+            <div class="metric-block">
+              <div class="metric-head">
+                <span class="label">Interest</span>
+                <span class="metric-total">Total <strong id="detail-interest">₹0</strong></span>
+              </div>
+              <div class="metric-track">
+                <div class="metric-bar metric-bar-interest" id="detail-interest-bar"></div>
+              </div>
+              <div class="metric-sub">
+                <span>Paid <strong id="detail-interest-paid">₹0</strong></span>
+                <span>Pending <strong id="detail-interest-pending">₹0</strong></span>
+              </div>
             </div>
-            <div class="summary-tile">
-              <span class="label">Pending tenure</span>
-              <strong id="detail-tenure">0 mo</strong>
-            </div>
-            <div class="summary-tile summary-tile-wide">
+
+            <div class="hero-next">
               <span class="label">Next due</span>
               <strong id="detail-next">—</strong>
             </div>

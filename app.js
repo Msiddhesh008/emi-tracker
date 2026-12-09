@@ -31,8 +31,15 @@
     viewDetail: document.getElementById("view-detail"),
     btnBack: document.getElementById("btn-back"),
     topbarSub: document.getElementById("topbar-sub"),
+    sumTotal: document.getElementById("sum-total"),
+    sumInterest: document.getElementById("sum-interest"),
     sumPending: document.getElementById("sum-pending"),
+    sumPendingSub: document.getElementById("sum-pending-sub"),
     sumPaid: document.getElementById("sum-paid"),
+    sumAmountBar: document.getElementById("sum-amount-bar"),
+    sumInterestPending: document.getElementById("sum-interest-pending"),
+    sumInterestPaid: document.getElementById("sum-interest-paid"),
+    sumInterestBar: document.getElementById("sum-interest-bar"),
     sumLoans: document.getElementById("sum-loans"),
     sumNext: document.getElementById("sum-next"),
     loanList: document.getElementById("loan-list"),
@@ -57,9 +64,16 @@
     btnCancelForm: document.getElementById("btn-cancel-form"),
     detailLender: document.getElementById("detail-lender"),
     detailMeta: document.getElementById("detail-meta"),
+    detailTotal: document.getElementById("detail-total"),
+    detailInterest: document.getElementById("detail-interest"),
     detailEmi: document.getElementById("detail-emi"),
     detailPending: document.getElementById("detail-pending"),
+    detailPendingSub: document.getElementById("detail-pending-sub"),
     detailPaid: document.getElementById("detail-paid"),
+    detailAmountBar: document.getElementById("detail-amount-bar"),
+    detailInterestPending: document.getElementById("detail-interest-pending"),
+    detailInterestPaid: document.getElementById("detail-interest-paid"),
+    detailInterestBar: document.getElementById("detail-interest-bar"),
     detailTenure: document.getElementById("detail-tenure"),
     detailNext: document.getElementById("detail-next"),
     duesList: document.getElementById("dues-list"),
@@ -213,6 +227,18 @@
   // —— Derived loan stats ——
 
   /** @param {Loan} loan */
+  function getTotalAmount(loan) {
+    return round2(loan.schedule.reduce((sum, s) => sum + s.emi, 0));
+  }
+
+  /** @param {Loan} loan */
+  function getTotalInterest(loan) {
+    return round2(
+      loan.schedule.reduce((sum, s) => sum + (s.interestComponent || 0), 0)
+    );
+  }
+
+  /** @param {Loan} loan */
   function getPendingAmount(loan) {
     return round2(
       loan.schedule.filter((s) => !s.paid).reduce((sum, s) => sum + s.emi, 0)
@@ -223,6 +249,24 @@
   function getPaidAmount(loan) {
     return round2(
       loan.schedule.filter((s) => s.paid).reduce((sum, s) => sum + s.emi, 0)
+    );
+  }
+
+  /** @param {Loan} loan */
+  function getPendingInterest(loan) {
+    return round2(
+      loan.schedule
+        .filter((s) => !s.paid)
+        .reduce((sum, s) => sum + (s.interestComponent || 0), 0)
+    );
+  }
+
+  /** @param {Loan} loan */
+  function getPaidInterest(loan) {
+    return round2(
+      loan.schedule
+        .filter((s) => s.paid)
+        .reduce((sum, s) => sum + (s.interestComponent || 0), 0)
     );
   }
 
@@ -293,11 +337,25 @@
 
   function renderDashboard() {
     const active = loans.filter(isLoanActive);
+    const totalAmount = loans.reduce((sum, l) => sum + getTotalAmount(l), 0);
+    const totalInterest = loans.reduce((sum, l) => sum + getTotalInterest(l), 0);
     const pendingTotal = loans.reduce((sum, l) => sum + getPendingAmount(l), 0);
     const paidTotal = loans.reduce((sum, l) => sum + getPaidAmount(l), 0);
+    const pendingInterest = loans.reduce((sum, l) => sum + getPendingInterest(l), 0);
+    const paidInterest = loans.reduce((sum, l) => sum + getPaidInterest(l), 0);
+    const amountPct = totalAmount > 0 ? Math.min(100, Math.round((paidTotal / totalAmount) * 100)) : 0;
+    const interestPct = totalInterest > 0 ? Math.min(100, Math.round((paidInterest / totalInterest) * 100)) : 0;
+
+    els.sumTotal.textContent = formatINR(totalAmount);
+    els.sumInterest.textContent = formatINR(totalInterest);
     els.sumPending.textContent = formatINR(pendingTotal);
+    els.sumPendingSub.textContent = formatINR(pendingTotal);
     els.sumPaid.textContent = formatINR(paidTotal);
-    els.sumLoans.textContent = String(active.length);
+    els.sumAmountBar.style.width = `${amountPct}%`;
+    els.sumInterestPending.textContent = formatINR(pendingInterest);
+    els.sumInterestPaid.textContent = formatINR(paidInterest);
+    els.sumInterestBar.style.width = `${interestPct}%`;
+    els.sumLoans.textContent = `${active.length} active`;
 
     /** @type {{ lender: string, dueDate: string, emi: number }[]} */
     const nextItems = [];
@@ -394,17 +452,30 @@
 
   /** @param {Loan} loan */
   function renderDetail(loan) {
+    const totalAmount = getTotalAmount(loan);
+    const totalInterest = getTotalInterest(loan);
     const pending = getPendingAmount(loan);
     const paidAmount = getPaidAmount(loan);
+    const pendingInterest = getPendingInterest(loan);
+    const paidInterest = getPaidInterest(loan);
     const pendingTenure = getPendingTenure(loan);
     const next = getNextDue(loan);
+    const amountPct = totalAmount > 0 ? Math.min(100, Math.round((paidAmount / totalAmount) * 100)) : 0;
+    const interestPct = totalInterest > 0 ? Math.min(100, Math.round((paidInterest / totalInterest) * 100)) : 0;
 
     els.detailLender.textContent = loan.lender;
     els.detailMeta.textContent = `${formatINRExact(loan.principal)} @ ${loan.annualRate}% · ${loan.tenureMonths} months · day ${loan.deductionDay}`;
-    els.detailEmi.textContent = formatINRExact(loan.emiAmount);
+    els.detailTotal.textContent = formatINRExact(totalAmount);
+    els.detailInterest.textContent = formatINRExact(totalInterest);
+    els.detailEmi.textContent = `${formatINRExact(loan.emiAmount)}/mo`;
     els.detailPending.textContent = formatINRExact(pending);
+    els.detailPendingSub.textContent = formatINRExact(pending);
     els.detailPaid.textContent = formatINRExact(paidAmount);
-    els.detailTenure.textContent = `${pendingTenure} mo`;
+    els.detailAmountBar.style.width = `${amountPct}%`;
+    els.detailInterestPending.textContent = formatINRExact(pendingInterest);
+    els.detailInterestPaid.textContent = formatINRExact(paidInterest);
+    els.detailInterestBar.style.width = `${interestPct}%`;
+    els.detailTenure.textContent = `${pendingTenure} mo left`;
     els.detailNext.textContent = next ? formatDate(next.dueDate) : "All paid";
 
     els.duesList.innerHTML = "";
