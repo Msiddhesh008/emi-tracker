@@ -70,6 +70,13 @@
     btnAdd: document.getElementById("btn-add"),
     btnExport: document.getElementById("btn-export"),
     btnImport: document.getElementById("btn-import"),
+    btnShareSync: document.getElementById("btn-share-sync"),
+    btnShowQr: document.getElementById("btn-show-qr"),
+    btnScanQr: document.getElementById("btn-scan-qr"),
+    qrBox: document.getElementById("qr-box"),
+    qrCanvas: document.getElementById("qr-canvas"),
+    qrScanBox: document.getElementById("qr-scan-box"),
+    qrVideo: document.getElementById("qr-video"),
     importFile: document.getElementById("import-file"),
     dataStatus: document.getElementById("data-status"),
     formTitle: document.getElementById("form-title"),
@@ -1352,6 +1359,325 @@
   els.btnImport.addEventListener("click", () => els.importFile.click());
   els.importFile.addEventListener("change", onImportFileChange);
 
+  // —— Sync Link & QR Transfer ——
+
+  function bytesToBase64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function base64UrlToBytes(str) {
+    const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
+    const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /** @param {ScheduleItem[]} schedule */
+  function encodePaidMask(schedule) {
+    let hex = "";
+    for (let i = 0; i < schedule.length; i += 4) {
+      let nibble = 0;
+      for (let b = 0; b < 4; b++) {
+        if (schedule[i + b]?.paid) nibble |= 1 << b;
+      }
+      hex += nibble.toString(16);
+    }
+    return hex.replace(/0+$/, "");
+  }
+
+  /** @param {string} hex @param {number} len */
+  function decodePaidMask(hex, len) {
+    /** @type {boolean[]} */
+    const out = new Array(len).fill(false);
+    for (let i = 0; i < hex.length; i++) {
+      const nibble = parseInt(hex[i], 16);
+      if (Number.isNaN(nibble)) continue;
+      for (let b = 0; b < 4; b++) {
+        const idx = i * 4 + b;
+        if (idx < len && (nibble & (1 << b))) out[idx] = true;
+      }
+    }
+    return out;
+  }
+
+  async function encodeSyncPayload(loanList) {
+    const tuples = loanList.map((l) => [
+      l.lender,
+      l.principal,
+      l.annualRate,
+      l.tenureMonths,
+      l.deductionDay,
+      l.startDate,
+      encodePaidMask(l.schedule),
+    ]);
+    const raw = new TextEncoder().encode(JSON.stringify(tuples));
+    if (typeof CompressionStream === "function") {
+      const cs = new CompressionStream("deflate-raw");
+      const writer = cs.writable.getWriter();
+      writer.write(raw);
+      writer.close();
+      const buf = await new Response(cs.readable).arrayBuffer();
+      return "c." + bytesToBase64Url(new Uint8Array(buf));
+    }
+    return "p." + bytesToBase64Url(raw);
+  }
+
+  async function decodeSyncPayload(token) {
+    const mode = token.slice(0, 2);
+    const body = token.slice(2);
+    const bytes = base64UrlToBytes(body);
+    let text;
+    if (mode === "c." && typeof DecompressionStream === "function") {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      text = new TextDecoder().decode(buf);
+    } else if (mode === "p.") {
+      text = new TextDecoder().decode(bytes);
+    } else {
+      throw new Error("Unsupported sync format");
+    }
+    const tuples = JSON.parse(text);
+    if (!Array.isArray(tuples)) throw new Error("Invalid sync data");
+    /** @type {Loan[]} */
+    const restored = [];
+    for (const t of tuples) {
+      if (!Array.isArray(t) || t.length < 6) continue;
+      const [lender, principal, annualRate, tenureMonths, deductionDay, startDate, mask = ""] = t;
+      const p = Number(principal);
+      const r = Number(annualRate);
+      const n = Number(tenureMonths);
+      const d = Number(deductionDay);
+      if (!lender || !Number.isFinite(p) || p <= 0 || !Number.isFinite(n) || n < 1) continue;
+      const schedule = buildSchedule(p, r, n, d, String(startDate));
+      const paidFlags = decodePaidMask(String(mask || ""), schedule.length);
+      for (let i = 0; i < schedule.length; i++) {
+        schedule[i].paid = Boolean(paidFlags[i]);
+      }
+      restored.push({
+        id: createId(),
+        lender: String(lender),
+        principal: p,
+        annualRate: r,
+        tenureMonths: n,
+        deductionDay: d,
+        startDate: String(startDate),
+        emiAmount: calculateEmi(p, r, n),
+        schedule,
+      });
+    }
+    return restored;
+  }
+
+  const PUBLIC_APP_URL = "https://msiddhesh008.github.io/emi-tracker/";
+
+  async function buildSyncUrl() {
+    const token = await encodeSyncPayload(loans);
+    const isHttps = window.location.protocol === "https:";
+    const base = isHttps
+      ? `${window.location.origin}${window.location.pathname}`
+      : PUBLIC_APP_URL;
+    return `${base}#sync=${token}`;
+  }
+
+  async function shareOrCopySyncLink() {
+    if (!loans.length) {
+      setDataStatus("Add at least one EMI before sharing a sync link.", true);
+      return;
+    }
+    try {
+      const url = await buildSyncUrl();
+      if (navigator.share) {
+        await navigator.share({
+          title: "EMI Tracker Sync",
+          text: `Import ${loans.length} ${loans.length === 1 ? "EMI" : "EMIs"} into EMI Tracker`,
+          url,
+        });
+        setDataStatus("Sync link shared.");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setDataStatus("Sync link copied! Open it on your other device.");
+        return;
+      }
+      window.prompt("Copy this Sync Link:", url);
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      setDataStatus("Could not share sync link.", true);
+    }
+  }
+
+  async function toggleQrCode() {
+    if (!els.qrBox || !els.qrCanvas) return;
+    stopQrScan();
+    if (!els.qrBox.hidden) {
+      els.qrBox.hidden = true;
+      if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
+      return;
+    }
+    if (!loans.length) {
+      setDataStatus("Add at least one EMI before generating a QR code.", true);
+      return;
+    }
+    if (typeof window.qrcode !== "function") {
+      setDataStatus("QR generator is offline. Use Share / Copy Sync Link instead.", true);
+      return;
+    }
+    try {
+      const url = await buildSyncUrl();
+      if (url.length > 2200) {
+        setDataStatus("Too many EMIs for a single QR code. Use Share / Copy Sync Link instead.", true);
+        return;
+      }
+      const qr = window.qrcode(0, "L");
+      qr.addData(url);
+      qr.make();
+      els.qrCanvas.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      els.qrBox.hidden = false;
+      if (els.btnShowQr) els.btnShowQr.textContent = "Hide QR";
+      setDataStatus(`QR ready for ${loans.length} ${loans.length === 1 ? "EMI" : "EMIs"}.`);
+    } catch {
+      setDataStatus("Could not build QR code. Use Share / Copy Sync Link instead.", true);
+    }
+  }
+
+  /** @type {MediaStream | null} */
+  let qrStream = null;
+  let qrRafId = 0;
+  let qrScanning = false;
+
+  function stopQrScan() {
+    qrScanning = false;
+    if (qrRafId) {
+      cancelAnimationFrame(qrRafId);
+      qrRafId = 0;
+    }
+    if (qrStream) {
+      qrStream.getTracks().forEach((t) => t.stop());
+      qrStream = null;
+    }
+    if (els.qrVideo) {
+      els.qrVideo.srcObject = null;
+    }
+    if (els.qrScanBox) els.qrScanBox.hidden = true;
+    if (els.btnScanQr) els.btnScanQr.textContent = "Scan QR";
+  }
+
+  async function importFromSyncToken(token, fromScanner = false) {
+    const incoming = await decodeSyncPayload(token);
+    if (!incoming.length) {
+      if (fromScanner) setDataStatus("No valid EMIs found in QR code.", true);
+      return false;
+    }
+    const ok = window.confirm(
+      `Import ${incoming.length} ${incoming.length === 1 ? "EMI" : "EMIs"}? This will replace your current EMIs on this device.`
+    );
+    if (!ok) return false;
+    loans = incoming;
+    saveLoans(loans);
+    if (fromScanner) closeBackupSheet();
+    showView("dashboard");
+    return true;
+  }
+
+  async function toggleQrScan() {
+    if (qrScanning) {
+      stopQrScan();
+      return;
+    }
+    if (els.qrBox) els.qrBox.hidden = true;
+    if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setDataStatus("Camera access is not available in this browser.", true);
+      return;
+    }
+    if (typeof window.jsQR !== "function") {
+      setDataStatus("QR scanner is offline. Open the Sync Link instead.", true);
+      return;
+    }
+
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      if (!els.qrVideo || !els.qrScanBox) {
+        stopQrScan();
+        return;
+      }
+      els.qrVideo.srcObject = qrStream;
+      await els.qrVideo.play();
+      els.qrScanBox.hidden = false;
+      if (els.btnScanQr) els.btnScanQr.textContent = "Stop Scan";
+      setDataStatus("Point camera at the EMI Tracker QR code.");
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      qrScanning = true;
+
+      const tick = async () => {
+        if (!qrScanning || !els.qrVideo || !ctx) return;
+        if (els.qrVideo.readyState === els.qrVideo.HAVE_ENOUGH_DATA) {
+          const vw = els.qrVideo.videoWidth;
+          const vh = els.qrVideo.videoHeight;
+          if (vw > 0 && vh > 0) {
+            canvas.width = vw;
+            canvas.height = vh;
+            ctx.drawImage(els.qrVideo, 0, 0, vw, vh);
+            const img = ctx.getImageData(0, 0, vw, vh);
+            const code = window.jsQR(img.data, vw, vh, { inversionAttempts: "dontInvert" });
+            if (code && code.data) {
+              const raw = code.data.trim();
+              const hashIdx = raw.indexOf("#sync=");
+              const token = hashIdx >= 0 ? raw.slice(hashIdx + "#sync=".length) : raw;
+              if (token.startsWith("c.") || token.startsWith("p.")) {
+                stopQrScan();
+                try {
+                  await importFromSyncToken(token, true);
+                } catch {
+                  setDataStatus("Could not decode that QR code.", true);
+                }
+                return;
+              }
+            }
+          }
+        }
+        qrRafId = requestAnimationFrame(tick);
+      };
+
+      qrRafId = requestAnimationFrame(tick);
+    } catch {
+      stopQrScan();
+      setDataStatus("Camera permission denied or unavailable.", true);
+    }
+  }
+
+  async function checkSyncHash() {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#sync=")) return;
+    const token = hash.slice("#sync=".length).trim();
+    if (!token) return;
+    try {
+      await importFromSyncToken(token, false);
+    } catch {
+      window.alert("This sync link is invalid or corrupted.");
+    } finally {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }
+
+  els.btnShareSync?.addEventListener("click", shareOrCopySyncLink);
+  els.btnShowQr?.addEventListener("click", toggleQrCode);
+  els.btnScanQr?.addEventListener("click", toggleQrScan);
+  window.addEventListener("hashchange", checkSyncHash);
+
   // —— Bottom dock & Backup sheet ——
 
   function openBackupSheet() {
@@ -1360,8 +1686,11 @@
   }
 
   function closeBackupSheet() {
+    stopQrScan();
     els.backupSheet.hidden = true;
     els.dockBackup.classList.remove("is-active");
+    if (els.qrBox) els.qrBox.hidden = true;
+    if (els.btnShowQr) els.btnShowQr.textContent = "Show QR";
   }
 
   els.dockHome?.addEventListener("click", () => {
@@ -1493,4 +1822,5 @@
 
   loans = loadLoans();
   showView("dashboard");
+  checkSyncHash();
 })();

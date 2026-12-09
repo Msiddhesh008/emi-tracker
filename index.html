@@ -387,13 +387,32 @@
           <div class="sheet-head">
             <div>
               <h2 id="sheet-title">Backup &amp; Migrate</h2>
-              <p>Your EMIs stay locally on this device. Export JSON to move across phones.</p>
+              <p>Transfer instantly via QR or Sync Link, or save a JSON backup file.</p>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sheet">Done</button>
           </div>
           <div class="sheet-actions">
-            <button type="button" class="btn btn-primary" id="btn-export">Export JSON backup</button>
-            <button type="button" class="btn btn-ghost" id="btn-import">Import JSON backup</button>
+            <button type="button" class="btn btn-primary" id="btn-share-sync">Share / Copy Sync Link</button>
+            <div class="sheet-actions sheet-actions-row">
+              <button type="button" class="btn btn-ghost" id="btn-show-qr">Show QR</button>
+              <button type="button" class="btn btn-ghost" id="btn-scan-qr">Scan QR</button>
+            </div>
+          </div>
+          <div class="qr-box" id="qr-box" hidden>
+            <div class="qr-canvas" id="qr-canvas"></div>
+            <p class="qr-caption">Scan with EMI Tracker on your other phone to import all EMIs.</p>
+          </div>
+          <div class="qr-scan-box" id="qr-scan-box" hidden>
+            <div class="qr-video-wrap">
+              <video id="qr-video" playsinline muted autoplay></video>
+              <div class="qr-reticle" aria-hidden="true"></div>
+            </div>
+            <p class="qr-caption">Point camera at the QR code on your other device.</p>
+          </div>
+          <div class="sheet-divider"><span>Or file backup</span></div>
+          <div class="sheet-actions sheet-actions-row">
+            <button type="button" class="btn btn-ghost" id="btn-export">Export JSON</button>
+            <button type="button" class="btn btn-ghost" id="btn-import">Import JSON</button>
             <input
               type="file"
               id="import-file"
@@ -425,6 +444,8 @@
       </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+    <script src="app.js" defer></script>
   </body>
 </html>
