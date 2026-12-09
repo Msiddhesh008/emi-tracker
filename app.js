@@ -30,7 +30,13 @@
     viewForm: document.getElementById("view-form"),
     viewDetail: document.getElementById("view-detail"),
     btnBack: document.getElementById("btn-back"),
+    btnInstall: document.getElementById("btn-install"),
     topbarSub: document.getElementById("topbar-sub"),
+    dockHome: document.getElementById("dock-home"),
+    dockAdd: document.getElementById("dock-add"),
+    dockBackup: document.getElementById("dock-backup"),
+    backupSheet: document.getElementById("backup-sheet"),
+    btnCloseSheet: document.getElementById("btn-close-sheet"),
     sumTotal: document.getElementById("sum-total"),
     sumInterest: document.getElementById("sum-interest"),
     sumPending: document.getElementById("sum-pending"),
@@ -109,6 +115,35 @@
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
+  }
+
+  /** @param {string} raw */
+  function parseAmountInput(raw) {
+    const cleaned = String(raw || "").replace(/,/g, "").trim();
+    if (!cleaned) return NaN;
+    return Number(cleaned);
+  }
+
+  /** @param {string} raw */
+  function formatIndianInput(raw) {
+    const cleaned = String(raw || "").replace(/[^0-9.]/g, "");
+    if (!cleaned) return "";
+    const firstDot = cleaned.indexOf(".");
+    let intPart = firstDot === -1 ? cleaned : cleaned.slice(0, firstDot);
+    let decPart =
+      firstDot === -1
+        ? null
+        : cleaned.slice(firstDot + 1).replace(/\./g, "").slice(0, 2);
+
+    // Strip leading zeros except when value is "0"
+    intPart = intPart.replace(/^0+(?=\d)/, "");
+    const formattedInt = intPart
+      ? Number(intPart).toLocaleString("en-IN")
+      : decPart !== null
+        ? "0"
+        : "";
+
+    return decPart !== null ? `${formattedInt}.${decPart}` : formattedInt;
   }
 
   function formatDate(iso) {
@@ -324,6 +359,7 @@
     els.viewForm.hidden = view !== "form";
     els.viewDetail.hidden = view !== "detail";
     els.btnBack.hidden = view === "dashboard";
+    els.dockHome.classList.toggle("is-active", view === "dashboard");
 
     if (view === "dashboard") {
       els.topbarSub.textContent = "All your dues, one place";
@@ -532,7 +568,7 @@
     els.formTitle.textContent = "Edit EMI";
     els.loanId.value = loan.id;
     els.lender.value = loan.lender;
-    els.principal.value = String(loan.principal);
+    els.principal.value = formatIndianInput(String(loan.principal));
     els.annualRate.value = String(loan.annualRate);
     els.tenureMonths.value = String(loan.tenureMonths);
     els.deductionDay.value = String(loan.deductionDay);
@@ -543,7 +579,7 @@
   }
 
   function updateEmiPreview() {
-    const principal = Number(els.principal.value);
+    const principal = parseAmountInput(els.principal.value);
     const annualRate = Number(els.annualRate.value);
     const tenureMonths = Number(els.tenureMonths.value);
     const deductionDay = Number(els.deductionDay.value) || 1;
@@ -575,7 +611,7 @@
 
   function readFormValues() {
     const lender = els.lender.value.trim();
-    const principal = Number(els.principal.value);
+    const principal = parseAmountInput(els.principal.value);
     const annualRate = Number(els.annualRate.value);
     const tenureMonths = Number(els.tenureMonths.value);
     const deductionDay = Number(els.deductionDay.value);
@@ -830,8 +866,92 @@
   els.btnImport.addEventListener("click", () => els.importFile.click());
   els.importFile.addEventListener("change", onImportFileChange);
 
+  // —— Bottom dock & Backup sheet ——
+
+  function openBackupSheet() {
+    els.backupSheet.hidden = false;
+    els.dockBackup.classList.add("is-active");
+  }
+
+  function closeBackupSheet() {
+    els.backupSheet.hidden = true;
+    els.dockBackup.classList.remove("is-active");
+  }
+
+  els.dockHome.addEventListener("click", () => {
+    closeBackupSheet();
+    showView("dashboard");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  els.dockAdd.addEventListener("click", () => {
+    closeBackupSheet();
+    openAddForm();
+  });
+  els.dockBackup.addEventListener("click", openBackupSheet);
+  els.btnCloseSheet.addEventListener("click", closeBackupSheet);
+  els.backupSheet.addEventListener("click", (e) => {
+    if (e.target === els.backupSheet) closeBackupSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.backupSheet.hidden) closeBackupSheet();
+  });
+
+  // —— PWA Service Worker & Install prompt ——
+
+  /** @type {any} */
+  let deferredInstallPrompt = null;
+
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    /** @type {{ standalone?: boolean }} */ (window.navigator).standalone === true;
+
+  if (!isStandalone) {
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      els.btnInstall.hidden = false;
+    });
+  }
+
+  els.btnInstall.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    els.btnInstall.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    els.btnInstall.hidden = true;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  els.principal.addEventListener("input", () => {
+    const input = els.principal;
+    const raw = input.value;
+    const caret = input.selectionStart ?? raw.length;
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/[^0-9.]/g, "").length;
+    const formatted = formatIndianInput(raw);
+    if (formatted !== raw) {
+      input.value = formatted;
+      let nextPos = 0;
+      let seen = 0;
+      while (nextPos < formatted.length && seen < digitsBeforeCaret) {
+        if (/[0-9.]/.test(formatted[nextPos])) seen++;
+        nextPos++;
+      }
+      input.setSelectionRange(nextPos, nextPos);
+    }
+    updateEmiPreview();
+  });
+
   for (const input of [
-    els.principal,
     els.annualRate,
     els.tenureMonths,
     els.deductionDay,
