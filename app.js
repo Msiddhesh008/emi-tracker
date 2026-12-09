@@ -37,6 +37,8 @@
     dockBackup: document.getElementById("dock-backup"),
     backupSheet: document.getElementById("backup-sheet"),
     btnCloseSheet: document.getElementById("btn-close-sheet"),
+    installSheet: document.getElementById("install-sheet"),
+    btnCloseInstall: document.getElementById("btn-close-install"),
     sumTotal: document.getElementById("sum-total"),
     sumInterest: document.getElementById("sum-interest"),
     sumPending: document.getElementById("sum-pending"),
@@ -905,7 +907,16 @@
     window.matchMedia("(display-mode: standalone)").matches ||
     /** @type {{ standalone?: boolean }} */ (window.navigator).standalone === true;
 
+  const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+  function closeInstallSheet() {
+    if (els.installSheet) els.installSheet.hidden = true;
+  }
+
   if (!isStandalone) {
+    if (isIOS) {
+      els.btnInstall.hidden = false;
+    }
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
@@ -914,16 +925,27 @@
   }
 
   els.btnInstall.addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    els.btnInstall.hidden = true;
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      els.btnInstall.hidden = true;
+      return;
+    }
+    if (isIOS && els.installSheet) {
+      els.installSheet.hidden = false;
+    }
+  });
+
+  els.btnCloseInstall?.addEventListener("click", closeInstallSheet);
+  els.installSheet?.addEventListener("click", (e) => {
+    if (e.target === els.installSheet) closeInstallSheet();
   });
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     els.btnInstall.hidden = true;
+    closeInstallSheet();
   });
 
   if ("serviceWorker" in navigator) {

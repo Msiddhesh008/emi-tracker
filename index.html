@@ -304,6 +304,25 @@
           <p class="data-status" id="data-status" hidden></p>
         </div>
       </div>
+
+      <!-- iOS Install Guide Bottom Sheet -->
+      <div class="sheet-backdrop" id="install-sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="install-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <div>
+              <h2 id="install-sheet-title">Install on iPhone</h2>
+              <p>Add EMI Tracker to your Home Screen for full-screen offline use.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-install">Done</button>
+          </div>
+          <ol class="install-steps">
+            <li>Open this link in <strong>Safari</strong>.</li>
+            <li>Tap the <strong>Share</strong> button at the bottom of Safari.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+          </ol>
+        </div>
+      </div>
     </div>
 
     <script src="app.js"></script>
