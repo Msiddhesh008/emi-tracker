@@ -842,7 +842,7 @@
 
   // —— Events ——
 
-  els.btnAdd.addEventListener("click", openAddForm);
+  els.btnAdd?.addEventListener("click", openAddForm);
   els.btnCancelForm.addEventListener("click", () => {
     if (activeLoanId && findLoan(activeLoanId)) {
       openDetail(activeLoanId);

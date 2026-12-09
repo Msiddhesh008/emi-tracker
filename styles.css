@@ -510,6 +510,7 @@ input {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .field span {
@@ -520,12 +521,24 @@ input {
 
 .field input {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 48px;
   border: 1px solid var(--line);
   background: rgba(5, 12, 8, 0.9);
   border-radius: 14px;
-  padding: 0.85rem 0.95rem;
+  padding: 0 0.95rem;
   color: var(--ink);
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field input[type="date"] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  line-height: 46px;
 }
 
 .field input::placeholder {
@@ -539,7 +552,7 @@ input {
 
 .field-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -579,7 +592,7 @@ input {
   gap: 0.65rem;
   justify-content: flex-end;
   margin-top: 0.35rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: 1.5rem;
 }
 
 .due-row {
