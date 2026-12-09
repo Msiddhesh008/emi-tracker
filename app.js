@@ -456,7 +456,7 @@
       .map((p, i) => {
         const show = i === 0 || i === points.length - 1 || i % labelStride === 0;
         if (!show) return "";
-        return `<text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="#6f8f76" font-size="10" font-weight="600">${p.shortLabel}</text>`;
+        return `<text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="#8a958e" font-size="10" font-weight="600">${p.shortLabel}</text>`;
       })
       .join("");
 
@@ -465,7 +465,7 @@
         (p, i) => `
         <g class="chart-point" data-idx="${i}">
           <circle cx="${p.x}" cy="${p.y}" r="12" fill="transparent" class="chart-dot" />
-          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="#39ff14" stroke="#050805" stroke-width="2" class="chart-dot-visible" />
+          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="#C2F92C" stroke="#0B0E0C" stroke-width="2" class="chart-dot-visible" />
         </g>`
       )
       .join("");
@@ -474,25 +474,25 @@
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="EMI paid per month line chart">
         <defs>
           <linearGradient id="neonArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#39ff14" stop-opacity="0.34" />
-            <stop offset="100%" stop-color="#39ff14" stop-opacity="0" />
+            <stop offset="0%" stop-color="#C2F92C" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#C2F92C" stop-opacity="0" />
           </linearGradient>
           <filter id="neonLineGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
         </defs>
-        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(57,255,20,0.12)" stroke-dasharray="3 4" />
-        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(57,255,20,0.1)" stroke-dasharray="3 4" />
-        <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(57,255,20,0.2)" />
-        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">${formatINR(maxVal)}</text>
-        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">${formatINR(maxVal / 2)}</text>
-        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#6f8f76" font-size="9.5">₹0</text>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
+        <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
+        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal)}</text>
+        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal / 2)}</text>
+        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
         ${areaPath ? `<path d="${areaPath}" fill="url(#neonArea)" />` : ""}
-        <path d="${linePath}" fill="none" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
+        <path d="${linePath}" fill="none" stroke="#C2F92C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
         ${xLabels}
         ${dots}
       </svg>
@@ -599,16 +599,16 @@
     els.viewDashboard.hidden = view !== "dashboard";
     els.viewForm.hidden = view !== "form";
     els.viewDetail.hidden = view !== "detail";
-    els.btnBack.hidden = view === "dashboard";
+    if (els.btnBack) els.btnBack.hidden = view === "dashboard";
     els.dockHome.classList.toggle("is-active", view === "dashboard");
 
     if (view === "dashboard") {
-      els.topbarSub.textContent = "All your dues, one place";
+      if (els.topbarSub) els.topbarSub.textContent = "All your dues, one place";
       renderDashboard();
     } else if (view === "form") {
-      els.topbarSub.textContent = els.loanId.value ? "Edit loan" : "New loan";
+      if (els.topbarSub) els.topbarSub.textContent = els.loanId.value ? "Edit loan" : "New loan";
     } else {
-      els.topbarSub.textContent = "Dues & payments";
+      if (els.topbarSub) els.topbarSub.textContent = "Dues & payments";
     }
   }
 
@@ -1094,7 +1094,7 @@
       showView("dashboard");
     }
   });
-  els.btnBack.addEventListener("click", () => {
+  els.btnBack?.addEventListener("click", () => {
     if (currentView === "form" && activeLoanId && findLoan(activeLoanId)) {
       openDetail(activeLoanId);
       return;
@@ -1160,22 +1160,22 @@
   }
 
   if (!isStandalone) {
-    if (isIOS) {
+    if (isIOS && els.btnInstall) {
       els.btnInstall.hidden = false;
     }
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      els.btnInstall.hidden = false;
+      if (els.btnInstall) els.btnInstall.hidden = false;
     });
   }
 
-  els.btnInstall.addEventListener("click", async () => {
+  els.btnInstall?.addEventListener("click", async () => {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
       await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      els.btnInstall.hidden = true;
+      if (els.btnInstall) els.btnInstall.hidden = true;
       return;
     }
     if (isIOS && els.installSheet) {
@@ -1190,7 +1190,7 @@
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    els.btnInstall.hidden = true;
+    if (els.btnInstall) els.btnInstall.hidden = true;
     closeInstallSheet();
   });
 
