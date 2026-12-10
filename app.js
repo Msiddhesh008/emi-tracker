@@ -1841,20 +1841,38 @@
       showView("dashboard");
     }
   });
-  els.btnBack?.addEventListener("click", () => {
+  // Handles back navigation from any nested screen (Transactions, Expense form, Loan form, Loan detail, Profile)
+  function handleBackNavigation() {
     if (currentView === "profile") {
-      showView(profileReturnView);
+      showView(profileReturnView || "expenses");
       return;
     }
     if (currentView === "transactions") {
       showView("expenses");
       return;
     }
-    if (currentView === "form" && activeLoanId && findLoan(activeLoanId)) {
-      openDetail(activeLoanId);
+    if (currentView === "expense-form") {
+      showView(expenseFormReturnView || "expenses");
       return;
     }
-    showView("dashboard");
+    if (currentView === "form") {
+      if (activeLoanId && findLoan(activeLoanId)) {
+        openDetail(activeLoanId);
+      } else {
+        showView("dashboard");
+      }
+      return;
+    }
+    if (currentView === "detail") {
+      showView("loans");
+      return;
+    }
+    showView("expenses");
+  }
+
+  els.btnBack?.addEventListener("click", handleBackNavigation);
+  document.querySelectorAll(".view-back-btn").forEach((btn) => {
+    btn.addEventListener("click", handleBackNavigation);
   });
   els.loanForm.addEventListener("submit", onFormSubmit);
   els.btnEditLoan.addEventListener("click", () => {

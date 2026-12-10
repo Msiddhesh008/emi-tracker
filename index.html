@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=62" />
+    <link rel="stylesheet" href="styles.css?v=63" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -225,9 +225,14 @@
 
         <!-- Add / Edit -->
         <section id="view-form" class="view" hidden>
-          <div class="hero-strip">
-            <h1 id="form-title">Add EMI</h1>
-            <p>Enter amount, interest, and tenure — monthly EMI is calculated for you.</p>
+          <div class="hero-strip hero-strip-back">
+            <button type="button" class="btn btn-ghost btn-icon view-back-btn" aria-label="Back" title="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <div>
+              <h1 id="form-title">Add EMI</h1>
+              <p>Enter amount, interest, and tenure — monthly EMI is calculated for you.</p>
+            </div>
           </div>
 
           <form id="loan-form" class="loan-form" novalidate>
@@ -326,9 +331,14 @@
 
         <!-- Detail -->
         <section id="view-detail" class="view" hidden>
-          <div class="hero-strip">
-            <h1 id="detail-lender">Loan</h1>
-            <p id="detail-meta">—</p>
+          <div class="hero-strip hero-strip-back">
+            <button type="button" class="btn btn-ghost btn-icon view-back-btn" aria-label="Back" title="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <div>
+              <h1 id="detail-lender">Loan</h1>
+              <p id="detail-meta">—</p>
+            </div>
           </div>
 
           <div class="hero-panel" id="detail-summary">
@@ -539,9 +549,14 @@
 
         <!-- All Transactions (full history, all months) -->
         <section id="view-transactions" class="view" hidden>
-          <div class="hero-strip">
-            <h1>Transactions</h1>
-            <p>Every expense and income, all months</p>
+          <div class="hero-strip hero-strip-back">
+            <button type="button" class="btn btn-ghost btn-icon view-back-btn" aria-label="Back" title="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <div>
+              <h1>Transactions</h1>
+              <p>Every expense and income, all months</p>
+            </div>
           </div>
 
           <div class="panel-card tx-summary-card" id="tx-summary">
@@ -581,9 +596,14 @@
         <!-- Add / Edit Expense -->
         <section id="view-expense-form" class="view" hidden>
           <div class="hero-strip hero-strip-row">
-            <div>
-              <h1 id="exp-form-title">Add Expense</h1>
-              <p>Log a daily spend in seconds</p>
+            <div class="hero-strip-back-group">
+              <button type="button" class="btn btn-ghost btn-icon view-back-btn" aria-label="Back" title="Back">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+              </button>
+              <div>
+                <h1 id="exp-form-title">Add Expense</h1>
+                <p>Log a daily spend in seconds</p>
+              </div>
             </div>
             <button type="submit" form="expense-form" class="btn btn-primary btn-icon" id="btn-save-expense-top" aria-label="Save expense" title="Save (Ctrl+S)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
@@ -790,14 +810,14 @@
 
         <!-- Profile -->
         <section id="view-profile" class="view" hidden>
-          <div class="hero-strip hero-strip-row">
+          <div class="hero-strip hero-strip-back">
+            <button type="button" class="btn btn-ghost btn-icon view-back-btn" id="btn-close-profile" aria-label="Back" title="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
             <div>
               <h1>Profile</h1>
               <p>Your personal details</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-icon" id="btn-close-profile" aria-label="Close profile" title="Close">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
           </div>
 
           <div class="panel-card profile-hero-card">
@@ -1139,7 +1159,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=56"></script>
+    <script src="app.js?v=57"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>
