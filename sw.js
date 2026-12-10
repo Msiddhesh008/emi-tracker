@@ -1,9 +1,9 @@
-const CACHE_NAME = "emi-tracker-v33";
+const CACHE_NAME = "emi-tracker-v60";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=31",
-  "./app.js?v=28",
+  "./styles.css?v=48",
+  "./app.js?v=43",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",

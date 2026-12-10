@@ -1306,7 +1306,7 @@ input {
   padding: 0.18rem 0.58rem;
   border-radius: 999px;
   background: var(--surface-dark);
-  color: var(--brand);
+  color: #ffffff;
   font-size: 0.76rem;
 }
 
@@ -2313,6 +2313,185 @@ input {
   .view:not([hidden]) .expense-group {
     animation: none !important;
   }
+}
+
+/* Quick Insights 2x2 Grid */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.insight-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  gap: 0.35rem;
+  min-height: 6.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: none;
+  color: #0b0e0c;
+}
+
+.insight-tile:nth-child(1) { background: #6dc9f7; }
+.insight-tile:nth-child(2) { background: #c49bff; }
+.insight-tile:nth-child(3) { background: #ff8e72; }
+.insight-tile:nth-child(4) { background: #52e5a8; }
+
+:root[data-accent="sky"] .insight-tile:nth-child(1) { background: #d4f73f; }
+:root[data-accent="yellow"] .insight-tile:nth-child(1) { background: #6dc9f7; }
+:root[data-accent="mint"] .insight-tile:nth-child(4) { background: #f7e652; }
+:root[data-accent="lavender"] .insight-tile:nth-child(2) { background: #f7e652; }
+:root[data-accent="coral"] .insight-tile:nth-child(3) { background: #f7e652; }
+
+.insight-tile .insight-label {
+  color: rgba(11, 14, 12, 0.68);
+}
+
+.insight-tile .insight-val {
+  color: #0b0e0c;
+}
+
+.insight-tile .insight-val.amt-income {
+  color: #065f46;
+}
+
+.insight-tile .insight-val.amt-expense {
+  color: #991b1b;
+}
+
+.insight-tile .insight-sub {
+  color: rgba(11, 14, 12, 0.72);
+}
+
+/* Solid accent tiles: text is set to black, the contrast choice for every accent background */
+.insight-tile:not(.insight-tile-mono) {
+  color: #0b0e0c;
+}
+
+.insight-tile:not(.insight-tile-mono) .insight-label {
+  color: rgba(11, 14, 12, 0.7);
+}
+
+.insight-tile:not(.insight-tile-mono) .insight-val {
+  color: #0b0e0c;
+}
+
+.insight-tile:not(.insight-tile-mono) .insight-sub {
+  color: rgba(11, 14, 12, 0.72);
+}
+
+/* vs Last month tile: neutral black/white by theme (no red/green) */
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono {
+  background: #0b0e0c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .insight-tile.insight-tile-mono {
+  background: #ffffff;
+  border: 1px solid rgba(11, 14, 12, 0.1);
+  color: #0b0e0c;
+}
+
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono .insight-label,
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono .insight-sub {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme="dark"] .insight-tile.insight-tile-mono .insight-label,
+:root[data-theme="dark"] .insight-tile.insight-tile-mono .insight-sub {
+  color: rgba(11, 14, 12, 0.6);
+}
+
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono .insight-val {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .insight-tile.insight-tile-mono .insight-val {
+  color: #0b0e0c;
+}
+
+/* Keep green/red value colors on the mono tiles, matching the original theme colors */
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono .insight-val.amt-income {
+  color: #4ade80;
+}
+
+:root:not([data-theme="dark"]) .insight-tile.insight-tile-mono .insight-val.amt-expense {
+  color: #dc2626;
+}
+
+:root[data-theme="dark"] .insight-tile.insight-tile-mono .insight-val.amt-income {
+  color: #15803d;
+}
+
+:root[data-theme="dark"] .insight-tile.insight-tile-mono .insight-val.amt-expense {
+  color: #b91c1c;
+}
+
+/* vs Last month tile: light gray background in both themes, dark text */
+:root .insight-tile.insight-tile-mono.insight-tile-gray {
+  background: #ffffff;
+  border: 1px solid rgba(11, 14, 12, 0.08);
+  color: #0b0e0c;
+}
+
+:root .insight-tile.insight-tile-mono.insight-tile-gray .insight-label {
+  color: rgba(11, 14, 12, 0.6);
+}
+
+:root .insight-tile.insight-tile-mono.insight-tile-gray .insight-sub {
+  color: rgba(11, 14, 12, 0.65);
+}
+
+:root .insight-tile.insight-tile-mono.insight-tile-gray .insight-val {
+  color: #0b0e0c;
+}
+
+.insight-val-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.insight-trend-svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.insight-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.insight-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.insight-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (min-width: 480px) {

@@ -5,6 +5,7 @@
   const EXPENSES_KEY = "emi-tracker-expenses";
   const BUDGET_KEY = "emi-tracker-budget";
   const CUSTOM_CATS_KEY = "emi-tracker-categories";
+  const CUSTOM_BANKS_KEY = "emi-tracker-banks";
   const ACCENT_KEY = "emi-tracker-accent";
   const THEME_KEY = "emi-tracker-theme";
 
@@ -161,7 +162,17 @@
     expCatFilters: document.getElementById("exp-cat-filters"),
     expDailyReadout: document.getElementById("exp-daily-readout"),
     expenseDailyChart: document.getElementById("expense-daily-chart"),
+    insAvgDay: document.getElementById("ins-avg-day"),
+    insAvgSub: document.getElementById("ins-avg-sub"),
+    insPeakDay: document.getElementById("ins-peak-day"),
+    insPeakSub: document.getElementById("ins-peak-sub"),
+    insNetFlow: document.getElementById("ins-net-flow"),
+    insNetSub: document.getElementById("ins-net-sub"),
+    insVsPrev: document.getElementById("ins-vs-prev"),
+    insVsSub: document.getElementById("ins-vs-sub"),
     expenseCategoryChart: document.getElementById("expense-category-chart"),
+    expenseModeChart: document.getElementById("expense-mode-chart"),
+    expenseBankChart: document.getElementById("expense-bank-chart"),
     expenseList: document.getElementById("expense-list"),
     emptyExpenses: document.getElementById("empty-expenses"),
     expenseForm: document.getElementById("expense-form"),
@@ -185,6 +196,14 @@
     calMonthLabel: document.getElementById("cal-month-label"),
     calGrid: document.getElementById("cal-grid"),
     expNote: document.getElementById("exp-note"),
+    expFormBanks: document.getElementById("exp-form-banks"),
+    addBankSheet: document.getElementById("add-bank-sheet"),
+    myBanksField: document.getElementById("my-banks-field"),
+    myBanksList: document.getElementById("my-banks-list"),
+    bankPresetGrid: document.getElementById("bank-preset-grid"),
+    newBankInput: document.getElementById("new-bank-input"),
+    btnSaveBank: document.getElementById("btn-save-bank"),
+    btnCloseBankSheet: document.getElementById("btn-close-bank-sheet"),
     expFormError: document.getElementById("exp-form-error"),
     expSavedToast: document.getElementById("exp-saved-toast"),
     btnDeleteExpense: document.getElementById("btn-delete-expense"),
@@ -267,6 +286,73 @@
   let monthlyBudget = 0;
   /** @type {{ id: string, label: string }[]} */
   let customCategories = [];
+  let customBanks = [];
+  let selectedExpBank = "";
+
+  const DEFAULT_BANKS = [
+    { id: "hdfc", label: "HDFC" },
+    { id: "sbi", label: "SBI" },
+    { id: "icici", label: "ICICI" },
+    { id: "axis", label: "Axis" },
+    { id: "kotak", label: "Kotak" },
+    { id: "idfc", label: "IDFC" },
+    { id: "bob", label: "BoB" },
+    { id: "pnb", label: "PNB" },
+    { id: "yes", label: "Yes" },
+    { id: "federal", label: "Federal" },
+  ];
+
+  const BANK_LOGO_PATHS = {
+    hdfc: '<rect x="3" y="3" width="18" height="18" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M12 3v6M12 15v6M3 12h6M15 12h6" />',
+    sbi: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="10.5" r="2.2" /><path d="M12 12.7V21" />',
+    icici: '<path d="M7 19 12 5l5 14M9.5 14h5" /><circle cx="12" cy="4" r="1" />',
+    axis: '<path d="M4 19 12 4l8 15M8 14h8" />',
+    kotak: '<path d="M6.5 12c0-2.5 2-4.5 4.5-4.5 1.8 0 3.2 1 4 2.5.8-1.5 2.2-2.5 4-2.5 2.5 0 4.5 2 4.5 4.5s-2 4.5-4.5 4.5c-1.8 0-3.2-1-4-2.5-.8 1.5-2.2 2.5-4 2.5-2.5 0-4.5-2-4.5-4.5Z" transform="scale(0.78) translate(1.2 3.3)" />',
+    idfc: '<rect x="4" y="5" width="16" height="3.5" rx="1" /><rect x="4" y="10.25" width="12" height="3.5" rx="1" /><rect x="4" y="15.5" width="8" height="3.5" rx="1" />',
+    bob: '<path d="M4 17h16M6 17a6 6 0 0 1 12 0M12 5v3M6.5 8l2 2M17.5 8l-2 2" />',
+    pnb: '<path d="M12 3 19 12l-7 9-7-9 7-9Z" /><circle cx="12" cy="12" r="2.5" />',
+    yes: '<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" /><path d="m9 12 2 2 4-4" />',
+    federal: '<path d="M4 19h16M6 19V9l6-4 6 4v10M10 19v-5h4v5" />',
+    default: '<path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 18h18M12 3 3 8v2h18V8l-9-5Z" />',
+  };
+
+  function renderBankLogoSvg(bankId, cls = "cat-pill-icon") {
+    const key = String(bankId || "").toLowerCase();
+    const path = BANK_LOGO_PATHS[key] || BANK_LOGO_PATHS.default;
+    return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  }
+
+  function loadCustomBanks() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_BANKS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((b) => b && typeof b.id === "string" && typeof b.label === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCustomBanks(list) {
+    try {
+      localStorage.setItem(CUSTOM_BANKS_KEY, JSON.stringify(list));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getAllBanks() {
+    return customBanks;
+  }
+
+  function getBankLabel(id) {
+    if (!id) return "";
+    const key = String(id).toLowerCase();
+    const found = [...customBanks, ...DEFAULT_BANKS].find((b) => b.id === id || b.id === key);
+    return found ? found.label : String(id);
+  }
   let expenseMonthYM = todayISO().slice(0, 7);
   let expenseCatFilter = "all";
   let activeExpenseId = null;
@@ -363,6 +449,19 @@
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(Math.round(amount));
+  }
+
+  function formatAxisINR(amount) {
+    const n = Math.round(Number(amount) || 0);
+    if (n >= 100000) {
+      const val = (n / 100000).toFixed(1).replace(/\.0$/, "");
+      return `₹${val}L`;
+    }
+    if (n >= 1000) {
+      const val = (n / 1000).toFixed(1).replace(/\.0$/, "");
+      return `₹${val}k`;
+    }
+    return `₹${n}`;
   }
 
   function formatINRExact(amount) {
@@ -668,8 +767,8 @@
 
     const W = 360;
     const H = 158;
-    const padL = 44;
-    const padR = 14;
+    const padL = 34;
+    const padR = 12;
     const padT = 16;
     const padB = 26;
     const plotW = W - padL - padR;
@@ -738,9 +837,9 @@
         <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
-        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal)}</text>
-        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal / 2)}</text>
-        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
+        <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal)}</text>
+        <text x="${padL - 5}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal / 2)}</text>
+        <text x="${padL - 5}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
         ${areaPath ? `<path d="${areaPath}" fill="url(#neonArea)" />` : ""}
         <path d="${linePath}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonLineGlow)" />
         ${xLabels}
@@ -1097,9 +1196,9 @@
         <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
-        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal)}</text>
-        <text x="${padL - 6}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatINR(maxVal / 2)}</text>
-        <text x="${padL - 6}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
+        <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal)}</text>
+        <text x="${padL - 5}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal / 2)}</text>
+        <text x="${padL - 5}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
         ${bars}
       </svg>
     `;
@@ -1484,6 +1583,7 @@
       expenses,
       monthlyBudget,
       customCategories,
+      customBanks,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -1595,6 +1695,7 @@
                 ? e.date.slice(0, 10)
                 : todayISO(),
             note: typeof e.note === "string" ? e.note : "",
+            bank: typeof e.bank === "string" ? e.bank : "",
           }));
           saveExpenses(expenses);
         }
@@ -1607,6 +1708,13 @@
           );
           saveCustomCategories(customCategories);
           renderCategoryPills();
+        }
+        if (Array.isArray(parsed.customBanks)) {
+          customBanks = parsed.customBanks
+            .filter((b) => b && typeof b.id === "string" && typeof b.label === "string")
+            .map((b) => ({ id: b.id, label: b.label }));
+          saveCustomBanks(customBanks);
+          renderBankPills();
         }
         setDataStatus(
           `Imported ${loanCount} EMI(s)${importedExpenses ? ` & ${expCount} expense(s)` : ""}. Data saved to this browser.`
@@ -1741,11 +1849,13 @@
       e.date,
       e.note || "",
       e.type === "income" ? 1 : 0,
+      e.bank || "",
     ]);
     const catTuples = customCategories.map((c) => [c.id, c.label, c.icon || "tag"]);
+    const bankTuples = customBanks.map((b) => [b.id, b.label]);
     const payload =
-      expTuples.length || monthlyBudget > 0 || catTuples.length
-        ? { v: 2, l: loanTuples, e: expTuples, b: monthlyBudget, c: catTuples }
+      expTuples.length || monthlyBudget > 0 || catTuples.length || bankTuples.length
+        ? { v: 2, l: loanTuples, e: expTuples, b: monthlyBudget, c: catTuples, k: bankTuples }
         : loanTuples;
     const raw = new TextEncoder().encode(JSON.stringify(payload));
     if (typeof CompressionStream === "function") {
@@ -1811,7 +1921,7 @@
     if (isV2 && Array.isArray(parsed.e)) {
       for (const et of parsed.e) {
         if (!Array.isArray(et) || et.length < 4) continue;
-        const [amount, category, payMode, date, note = "", typeFlag = 0] = et;
+        const [amount, category, payMode, date, note = "", typeFlag = 0, bank = ""] = et;
         const amt = Number(amount);
         if (!Number.isFinite(amt) || amt <= 0) continue;
         restoredExpenses.push({
@@ -1822,6 +1932,7 @@
           mode: payMode === "card" || payMode === "cash" ? String(payMode) : "upi",
           date: String(date || todayISO()).slice(0, 10),
           note: String(note || ""),
+          bank: String(bank || ""),
         });
       }
     }
@@ -1841,6 +1952,12 @@
       expenses: isV2 ? restoredExpenses : null,
       budget: restoredBudget,
       customCategories: restoredCats,
+      customBanks:
+        isV2 && Array.isArray(parsed.k)
+          ? parsed.k
+              .filter((bk) => Array.isArray(bk) && bk.length >= 2)
+              .map(([id, label]) => ({ id: String(id), label: String(label) }))
+          : null,
     };
   }
 
@@ -1997,6 +2114,11 @@
       customCategories = incoming.customCategories;
       saveCustomCategories(customCategories);
       renderCategoryPills();
+    }
+    if (incoming.customBanks) {
+      customBanks = incoming.customBanks;
+      saveCustomBanks(customBanks);
+      renderBankPills();
     }
     if (fromScanner) closeBackupSheet();
     showView("dashboard");
@@ -2246,12 +2368,27 @@
       expenseCatFilter === "all"
         ? allMonth
         : allMonth.filter((e) => e.category === expenseCatFilter);
+    const activeSpent =
+      expenseCatFilter === "all"
+        ? spentMonth
+        : filtered.filter((e) => e.type !== "income");
+    const activeIncome =
+      expenseCatFilter === "all"
+        ? incomeMonth
+        : filtered.filter((e) => e.type === "income");
     const total = spentMonth.reduce((s, e) => s + Number(e.amount || 0), 0);
-    const incomeTotal = incomeMonth.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const activeTotal = activeSpent.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const incomeTotal = activeIncome.reduce((s, e) => s + Number(e.amount || 0), 0);
 
-    if (els.expMonthLabel) els.expMonthLabel.textContent = `Spent · ${formatMonthLabel(expenseMonthYM, false)}`;
+    if (els.expMonthLabel) {
+      const baseLabel = `Spent · ${formatMonthLabel(expenseMonthYM, false)}`;
+      els.expMonthLabel.textContent =
+        expenseCatFilter === "all"
+          ? baseLabel
+          : `${getCategoryLabel(expenseCatFilter)} · ${formatMonthLabel(expenseMonthYM, false)}`;
+    }
     if (els.expMonthCurrent) els.expMonthCurrent.textContent = formatMonthLabel(expenseMonthYM, false);
-    if (els.expTotal) els.expTotal.textContent = formatINR(total);
+    if (els.expTotal) els.expTotal.textContent = formatINR(activeTotal);
     if (els.expIncomeSummary) {
       els.expIncomeSummary.textContent = `+${formatINR(incomeTotal)} in`;
     }
@@ -2275,9 +2412,92 @@
       if (els.expBudgetRemaining) els.expBudgetRemaining.textContent = "Tap Set budget to track a limit";
     }
 
-    renderExpenseDailyChart(spentMonth);
+    renderExpenseInsights(filtered, activeSpent, activeTotal, incomeTotal);
+    renderExpenseDailyChart(activeSpent);
     renderExpenseCategoryChart(spentMonth);
+    renderExpenseModeChart(activeSpent);
+    renderExpenseBankChart(activeSpent);
     renderExpenseList(filtered);
+  }
+
+  function renderExpenseInsights(allMonth, spentMonth, totalSpent, totalIncome) {
+    // 1. Avg / day
+    const [yr, mo] = expenseMonthYM.split("-").map(Number);
+    const today = todayISO();
+    const isCurrentMonth = today.slice(0, 7) === expenseMonthYM;
+    const daysInMonth = new Date(yr, mo, 0).getDate();
+    const elapsedDays = isCurrentMonth ? Math.max(1, Number(today.slice(8, 10))) : daysInMonth;
+
+    /** @type {Map<string, number>} */
+    const byDay = new Map();
+    for (const e of spentMonth) {
+      byDay.set(e.date, round2((byDay.get(e.date) || 0) + Number(e.amount || 0)));
+    }
+    const activeDays = byDay.size;
+    const avgPerDay = totalSpent > 0 ? totalSpent / elapsedDays : 0;
+    if (els.insAvgDay) els.insAvgDay.textContent = formatINR(avgPerDay);
+    if (els.insAvgSub) {
+      els.insAvgSub.textContent =
+        activeDays === 1 ? "1 active day" : `${activeDays} active days`;
+    }
+
+    // 2. Peak day
+    let peakDate = "";
+    let peakAmt = 0;
+    for (const [d, amt] of byDay.entries()) {
+      if (amt > peakAmt) {
+        peakAmt = amt;
+        peakDate = d;
+      }
+    }
+    if (els.insPeakDay) els.insPeakDay.textContent = peakAmt > 0 ? formatINR(peakAmt) : "—";
+    if (els.insPeakSub) els.insPeakSub.textContent = peakDate ? formatDate(peakDate) : "No spend yet";
+
+    // 3. Net flow
+    const net = round2(totalIncome - totalSpent);
+    if (els.insNetFlow) {
+      els.insNetFlow.textContent =
+        net === 0 ? "₹0" : `${net > 0 ? "+" : "-"}${formatINR(Math.abs(net))}`;
+      els.insNetFlow.classList.toggle("amt-income", net > 0);
+      els.insNetFlow.classList.toggle("amt-expense", net < 0);
+    }
+    if (els.insNetSub) {
+      if (totalIncome > 0) {
+        const savingsPct = Math.round((net / totalIncome) * 100);
+        els.insNetSub.textContent =
+          savingsPct >= 0 ? `${savingsPct}% saved` : `${Math.abs(savingsPct)}% over income`;
+      } else {
+        const n = allMonth.length;
+        els.insNetSub.textContent = n === 1 ? "1 entry" : `${n} entries`;
+      }
+    }
+
+    // 4. vs Last month
+    const prevYM = shiftMonthYM(expenseMonthYM, -1);
+    const prevSpent = getExpensesForMonth(prevYM)
+      .filter((e) => e.type !== "income" && (expenseCatFilter === "all" || e.category === expenseCatFilter))
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    if (els.insVsPrev) {
+      els.insVsPrev.classList.remove("amt-income", "amt-expense");
+      if (prevSpent <= 0) {
+        els.insVsPrev.textContent = "—";
+      } else {
+        const deltaPct = Math.round(((totalSpent - prevSpent) / prevSpent) * 100);
+        const trendSvg =
+          deltaPct > 0
+            ? `<svg class="insight-trend-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>`
+            : deltaPct < 0
+              ? `<svg class="insight-trend-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8" /><path d="M15 17h6v-6" /></svg>`
+              : `<svg class="insight-trend-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18" /><path d="m17 8 4 4-4 4" /></svg>`;
+        els.insVsPrev.innerHTML = `<span class="insight-val-row"><span>${deltaPct > 0 ? "+" : ""}${deltaPct}%</span>${trendSvg}</span>`;
+        if (deltaPct < 0) els.insVsPrev.classList.add("amt-income");
+        else if (deltaPct > 0) els.insVsPrev.classList.add("amt-expense");
+      }
+    }
+    if (els.insVsSub) {
+      els.insVsSub.textContent =
+        prevSpent > 0 ? `Prev: ${formatINR(prevSpent)}` : "No prior data";
+    }
   }
 
   function renderExpenseDailyChart(monthList) {
@@ -2298,64 +2518,104 @@
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-10);
 
-    const W = 340;
-    const H = 165;
-    const padL = 46;
+    const W = 360;
+    const H = 158;
+    const padL = 34;
     const padR = 12;
     const padT = 16;
-    const padB = 28;
+    const padB = 26;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const maxVal = Math.max(...days.map((d) => d.total), 1);
-    const baseY = padT + plotH;
-    const slotW = plotW / days.length;
-    const barW = Math.min(26, Math.max(12, slotW * 0.56));
+    const stepX = days.length > 1 ? plotW / (days.length - 1) : 0;
 
-    const barsHtml = days
-      .map((d, i) => {
-        const cx = padL + slotW * i + slotW / 2;
-        const h = Math.max(8, (d.total / maxVal) * plotH);
-        const y = baseY - h;
-        const x = cx - barW / 2;
-        const isLast = i === days.length - 1;
-        const fill = isLast ? "var(--brand)" : "#2A302C";
-        const dayNum = Number(d.date.slice(8, 10));
-        return `
-          <g class="exp-bar-point" data-idx="${i}" style="cursor:pointer">
-            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="7" fill="${fill}" class="exp-bar-rect" />
-            <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#8E9792">${dayNum}</text>
-          </g>
-        `;
+    const points = days.map((d, i) => {
+      const x = days.length > 1 ? padL + i * stepX : padL + plotW / 2;
+      const y = padT + plotH - (d.total / maxVal) * plotH;
+      const dayNum = Number(d.date.slice(8, 10));
+      return { ...d, dayNum, x: round2(x), y: round2(y) };
+    });
+
+    // Smooth cubic bezier path
+    let linePath = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length; i++) {
+      const prev = points[i - 1];
+      const curr = points[i];
+      const cx = round2((prev.x + curr.x) / 2);
+      linePath += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
+    }
+
+    const baseY = padT + plotH;
+    const areaPath =
+      points.length > 1
+        ? `${linePath} L ${points[points.length - 1].x} ${baseY} L ${points[0].x} ${baseY} Z`
+        : "";
+
+    const midY = round2(padT + plotH / 2);
+    const labelStride = days.length > 7 ? Math.ceil(days.length / 6) : 1;
+
+    const xLabels = points
+      .map((p, i) => {
+        const show = i === 0 || i === points.length - 1 || i % labelStride === 0;
+        if (!show) return "";
+        return `<text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="#8a958e" font-size="10" font-weight="600">${p.dayNum}</text>`;
       })
       .join("");
 
-    const midY = padT + plotH / 2;
+    const dots = points
+      .map(
+        (p, i) => `
+        <g class="chart-point" data-idx="${i}">
+          <circle cx="${p.x}" cy="${p.y}" r="12" fill="transparent" class="chart-dot" />
+          <circle cx="${p.x}" cy="${p.y}" r="${i === points.length - 1 ? 5 : 3.5}" fill="var(--brand)" stroke="#0B0E0C" stroke-width="2" class="chart-dot-visible" />
+        </g>`
+      )
+      .join("");
+
     els.expenseDailyChart.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" width="100%" height="165" role="img" aria-label="Daily spend bar chart">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily spend line chart">
+        <defs>
+          <linearGradient id="expNeonArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
+          </linearGradient>
+          <filter id="expNeonLineGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
         <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />
         <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#8E9792">${formatINR(maxVal)}</text>
-        <text x="${padL - 6}" y="${midY + 4}" text-anchor="end" font-size="10" fill="#8E9792">${formatINR(Math.round(maxVal / 2))}</text>
-        <text x="${padL - 6}" y="${baseY + 4}" text-anchor="end" font-size="10" fill="#8E9792">₹0</text>
-        ${barsHtml}
+        <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal)}</text>
+        <text x="${padL - 5}" y="${midY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">${formatAxisINR(maxVal / 2)}</text>
+        <text x="${padL - 5}" y="${baseY + 3}" text-anchor="end" fill="#8e9792" font-size="9.5">₹0</text>
+        ${areaPath ? `<path d="${areaPath}" fill="url(#expNeonArea)" />` : ""}
+        <path d="${linePath}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#expNeonLineGlow)" />
+        ${xLabels}
+        ${dots}
       </svg>
     `;
 
     const selectDay = (idx) => {
-      const d = days[idx];
-      if (!d) return;
+      const p = points[idx];
+      if (!p) return;
       if (els.expDailyReadout) {
-        els.expDailyReadout.textContent = `${formatDate(d.date)} · ${formatINR(d.total)}`;
+        els.expDailyReadout.textContent = `${formatDate(p.date)} · ${formatINR(p.total)}`;
       }
-      els.expenseDailyChart.querySelectorAll(".exp-bar-rect").forEach((rect, i) => {
-        rect.setAttribute("fill", i === idx ? "var(--brand)" : "#2A302C");
+      els.expenseDailyChart.querySelectorAll(".chart-dot-visible").forEach((el, i) => {
+        el.setAttribute("r", i === idx ? "5.5" : "3.5");
       });
     };
 
-    selectDay(days.length - 1);
-    els.expenseDailyChart.querySelectorAll(".exp-bar-point").forEach((g) => {
-      g.addEventListener("click", () => selectDay(Number(g.getAttribute("data-idx"))));
+    selectDay(points.length - 1);
+    els.expenseDailyChart.querySelectorAll(".chart-point").forEach((g) => {
+      const idx = Number(g.getAttribute("data-idx"));
+      g.addEventListener("click", () => selectDay(idx));
+      g.addEventListener("mouseenter", () => selectDay(idx));
     });
   }
 
@@ -2377,14 +2637,109 @@
 
     els.expenseCategoryChart.innerHTML = rows
       .map(
-        (r) => `
+        (r, i) => `
         <div class="lender-bar-row">
-          <div class="lender-bar-top">
+          <div class="lender-bar-head">
             <span class="lender-bar-name cat-chart-label">${renderCatIconSvg(getCategoryIconKey(r.cat))}<span>${escapeHtml(getCategoryLabel(r.cat))}</span></span>
-            <span class="lender-bar-val">${formatINR(r.amt)} <em>${r.pct}%</em></span>
+            <span class="lender-bar-val ${i === 0 ? "is-top" : ""}">${formatINR(r.amt)} · ${r.pct}%</span>
           </div>
           <div class="lender-bar-track">
-            <div class="lender-bar-fill" style="width:${Math.max(4, r.pct)}%"></div>
+            <div class="lender-bar-fill ${i === 0 ? "is-top" : ""}" style="width:${Math.max(4, r.pct)}%"></div>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  function renderExpenseModeChart(monthList) {
+    if (!els.expenseModeChart) return;
+    const total = monthList.reduce((s, e) => s + Number(e.amount || 0), 0);
+    if (!monthList.length || total <= 0) {
+      els.expenseModeChart.innerHTML = `<p class="chart-empty">No payment mode data for this month yet.</p>`;
+      return;
+    }
+    const modes = [
+      { id: "upi", label: "UPI", color: "var(--brand)" },
+      { id: "card", label: "Card", color: "#60a5fa" },
+      { id: "cash", label: "Cash", color: "#f59e0b" },
+    ];
+    const totals = modes.map((m) => {
+      const amt = monthList
+        .filter((e) => (e.mode || "upi") === m.id)
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      return { ...m, amt, pct: Math.round((amt / total) * 100) };
+    });
+
+    const r = 46;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = totals
+      .filter((t) => t.amt > 0)
+      .map((t) => {
+        const dash = (t.amt / total) * c;
+        const arc = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${t.color}" stroke-width="16" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)" />`;
+        offset += dash;
+        return arc;
+      })
+      .join("");
+
+    const legend = totals
+      .map(
+        (t) => `
+        <div class="split-item">
+          <span class="split-dot" style="background:${t.color}"></span>
+          <div>
+            <span>${t.label} · ${t.pct}%</span>
+            <strong>${formatINR(t.amt)}</strong>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    els.expenseModeChart.innerHTML = `
+      <div class="donut-wrap">
+        <svg viewBox="0 0 120 120" class="donut-svg" role="img" aria-label="Payment mode split donut chart">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(128,128,128,0.14)" stroke-width="16" />
+          ${arcs}
+        </svg>
+        <div class="donut-center">
+          <strong>${formatAxisINR(total)}</strong>
+          <span>Total</span>
+        </div>
+      </div>
+      <div class="split-legend">${legend}</div>
+    `;
+  }
+
+  function renderExpenseBankChart(monthList) {
+    if (!els.expenseBankChart) return;
+    const withBank = monthList.filter((e) => e.bank && e.bank.trim());
+    if (!withBank.length) {
+      els.expenseBankChart.innerHTML = `<p class="chart-empty">No bank data logged for this month yet.</p>`;
+      return;
+    }
+    const total = withBank.reduce((s, e) => s + Number(e.amount || 0), 0);
+    /** @type {Map<string, number>} */
+    const byBank = new Map();
+    for (const e of withBank) {
+      const key = e.bank.trim();
+      byBank.set(key, round2((byBank.get(key) || 0) + Number(e.amount || 0)));
+    }
+    const rows = Array.from(byBank.entries())
+      .map(([bank, amt]) => ({ bank, amt, pct: total > 0 ? Math.round((amt / total) * 100) : 0 }))
+      .sort((a, b) => b.amt - a.amt);
+
+    els.expenseBankChart.innerHTML = rows
+      .map(
+        (r, i) => `
+        <div class="lender-bar-row">
+          <div class="lender-bar-head">
+            <span class="lender-bar-name cat-chart-label">${renderBankLogoSvg(r.bank)}<span>${escapeHtml(getBankLabel(r.bank))}</span></span>
+            <span class="lender-bar-val ${i === 0 ? "is-top" : ""}">${formatINR(r.amt)} · ${r.pct}%</span>
+          </div>
+          <div class="lender-bar-track">
+            <div class="lender-bar-fill ${i === 0 ? "is-top" : ""}" style="width:${Math.max(4, r.pct)}%"></div>
           </div>
         </div>
       `
@@ -2428,6 +2783,10 @@
             const hasNote = Boolean(e.note && e.note.trim());
             const title = hasNote ? escapeHtml(e.note) : escapeHtml(catLabel);
             const catSub = hasNote ? `<span>${escapeHtml(catLabel)}</span>` : "";
+            const bankBadge =
+              e.bank && e.bank.trim()
+                ? `<span class="mode-badge">${renderBankLogoSvg(e.bank, "mode-icon")}<span>${escapeHtml(getBankLabel(e.bank.trim()))}</span></span>`
+                : "";
             const amtCls = isIncome ? "amt-income" : "amt-expense";
             const amtPrefix = isIncome ? "+" : "-";
             return `
@@ -2439,6 +2798,7 @@
                     <span class="expense-item-meta">
                       ${catSub}
                       <span class="mode-badge">${renderModeIconSvg(e.mode || "upi")}<span>${escapeHtml(e.mode || "upi")}</span></span>
+                      ${bankBadge}
                     </span>
                   </div>
                 </div>
@@ -2498,6 +2858,62 @@
         `<button type="button" class="filter-pill" data-cat="__add__" aria-label="Add category" title="Add category"><svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>`,
       ].join("");
     }
+  }
+
+  function renderBankPills() {
+    if (!els.expFormBanks) return;
+    const all = getAllBanks();
+    const addLabel = all.length ? "" : "<span>Add bank</span>";
+    els.expFormBanks.innerHTML = [
+      ...all.map(
+        (b) =>
+          `<button type="button" class="filter-pill${
+            selectedExpBank === b.id ? " is-active" : ""
+          }" data-bank="${escapeHtml(b.id)}" role="radio" aria-checked="${
+            selectedExpBank === b.id
+          }">${renderBankLogoSvg(b.id)}<span>${escapeHtml(b.label)}</span></button>`
+      ),
+      `<button type="button" class="filter-pill" data-bank="__add__" aria-label="Add bank" title="Add bank"><svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>${addLabel}</button>`,
+    ].join("");
+  }
+
+  function renderBankPresetGrid() {
+    if (els.myBanksField && els.myBanksList) {
+      els.myBanksField.hidden = customBanks.length === 0;
+      els.myBanksList.innerHTML = customBanks
+        .map(
+          (b) =>
+            `<button type="button" class="filter-pill is-active" data-remove-bank="${escapeHtml(b.id)}" aria-label="Remove ${escapeHtml(b.label)}" title="Remove ${escapeHtml(b.label)}">${renderBankLogoSvg(b.id)}<span>${escapeHtml(b.label)}</span><svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>`
+        )
+        .join("");
+    }
+    if (!els.bankPresetGrid) return;
+    els.bankPresetGrid.innerHTML = DEFAULT_BANKS.map((b) => {
+      const active = customBanks.some((cb) => cb.id === b.id);
+      return `<button type="button" class="filter-pill${
+        active ? " is-active" : ""
+      }" data-preset-bank="${escapeHtml(b.id)}" aria-pressed="${active}">${renderBankLogoSvg(b.id)}<span>${escapeHtml(b.label)}</span></button>`;
+    }).join("");
+  }
+
+  function setExpFormBank(bankId) {
+    selectedExpBank = bankId || "";
+    if (!els.expFormBanks) return;
+    els.expFormBanks.querySelectorAll(".filter-pill").forEach((b) => {
+      const active = b.getAttribute("data-bank") === selectedExpBank;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-checked", String(active));
+    });
+  }
+
+  function openAddBankSheet() {
+    renderBankPresetGrid();
+    if (els.newBankInput) els.newBankInput.value = "";
+    if (els.addBankSheet) els.addBankSheet.hidden = false;
+  }
+
+  function closeAddBankSheet() {
+    if (els.addBankSheet) els.addBankSheet.hidden = true;
   }
 
   function getYesterdayISO() {
@@ -2594,8 +3010,10 @@
     if (els.customCal) els.customCal.hidden = true;
     setExpFormType("expense");
     renderCategoryPills();
+    renderBankPills();
     setExpFormCat(selectedExpCat);
     setExpFormMode(selectedExpMode);
+    setExpFormBank(selectedExpBank);
     setExpenseDate(todayISO());
     showView("expense-form");
     els.expAmount?.focus();
@@ -2615,8 +3033,10 @@
     if (els.customCal) els.customCal.hidden = true;
     setExpFormType(item.type === "income" ? "income" : "expense");
     renderCategoryPills();
+    renderBankPills();
     setExpFormCat(item.category);
     setExpFormMode(item.mode);
+    setExpFormBank(item.bank || "");
     setExpenseDate(item.date);
     showView("expense-form");
   }
@@ -2639,10 +3059,19 @@
     const amount = Number(rawAmt);
     const date = String(els.expDate?.value || todayISO()).slice(0, 10);
     const note = String(els.expNote?.value || "").trim();
+    const bank = String(selectedExpBank || "").trim();
 
     if (!Number.isFinite(amount) || amount <= 0) {
       if (els.expFormError) {
         els.expFormError.textContent = "Enter a valid amount greater than ₹0.";
+        els.expFormError.hidden = false;
+      }
+      return;
+    }
+
+    if (!bank) {
+      if (els.expFormError) {
+        els.expFormError.textContent = "Select a bank.";
         els.expFormError.hidden = false;
       }
       return;
@@ -2662,6 +3091,7 @@
           mode: selectedExpMode,
           date,
           note,
+          bank,
         };
       }
     } else {
@@ -2673,6 +3103,7 @@
         mode: selectedExpMode,
         date,
         note,
+        bank,
       });
     }
 
@@ -2682,6 +3113,8 @@
     if (isEdit) {
       showView("expenses");
     } else {
+      renderExpensesView();
+      renderDashboard();
       if (els.expAmount) els.expAmount.value = "";
       if (els.expNote) els.expNote.value = "";
       showExpSavedToast(`Saved ${formatINR(amount)} · ${getCategoryLabel(selectedExpCat)} — ready for next`);
@@ -2883,6 +3316,79 @@
     renderCategoryPills();
     setExpFormCat(id);
   });
+  els.expFormBanks?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    const bank = btn.getAttribute("data-bank") || "";
+    if (bank === "__add__") {
+      openAddBankSheet();
+      return;
+    }
+    setExpFormBank(bank);
+    if (els.expFormError && !els.expFormError.hidden) {
+      els.expFormError.hidden = true;
+    }
+  });
+  els.btnCloseBankSheet?.addEventListener("click", closeAddBankSheet);
+  els.addBankSheet?.addEventListener("click", (e) => {
+    if (e.target === els.addBankSheet) closeAddBankSheet();
+  });
+  els.myBanksList?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.("[data-remove-bank]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-remove-bank") || "";
+    customBanks = customBanks.filter((b) => b.id !== id);
+    if (selectedExpBank === id) {
+      selectedExpBank = customBanks[0]?.id || "";
+    }
+    saveCustomBanks(customBanks);
+    renderBankPresetGrid();
+    renderBankPills();
+    setExpFormBank(selectedExpBank);
+  });
+  els.bankPresetGrid?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.("[data-preset-bank]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-preset-bank") || "";
+    const preset = DEFAULT_BANKS.find((b) => b.id === id);
+    if (!preset) return;
+    const idx = customBanks.findIndex((b) => b.id === id);
+    if (idx >= 0) {
+      customBanks.splice(idx, 1);
+      if (selectedExpBank === id) {
+        selectedExpBank = customBanks[0]?.id || "";
+      }
+    } else {
+      customBanks.push({ id: preset.id, label: preset.label });
+      selectedExpBank = preset.id;
+    }
+    saveCustomBanks(customBanks);
+    renderBankPresetGrid();
+    renderBankPills();
+    setExpFormBank(selectedExpBank);
+  });
+  els.btnSaveBank?.addEventListener("click", () => {
+    const label = String(els.newBankInput?.value || "").trim();
+    if (!label) {
+      closeAddBankSheet();
+      return;
+    }
+    const presetMatch = DEFAULT_BANKS.find((b) => b.label.toLowerCase() === label.toLowerCase());
+    const id = presetMatch
+      ? presetMatch.id
+      : "bank_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const existing = customBanks.find((b) => b.id === id);
+    if (existing) {
+      existing.label = presetMatch ? presetMatch.label : label;
+    } else {
+      customBanks.push({ id, label: presetMatch ? presetMatch.label : label });
+    }
+    saveCustomBanks(customBanks);
+    selectedExpBank = id;
+    closeAddBankSheet();
+    renderBankPills();
+    setExpFormBank(id);
+  });
   els.btnCloseCatSheet?.addEventListener("click", closeAddCatSheet);
   els.addCatSheet?.addEventListener("click", (e) => {
     if (e.target === els.addCatSheet) closeAddCatSheet();
@@ -3073,6 +3579,46 @@
     input.addEventListener("input", updateEmiPreview);
   }
 
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
+    if (els.budgetSheet && !els.budgetSheet.hidden) {
+      e.preventDefault();
+      els.btnSaveBudget?.click();
+    } else if (els.addCatSheet && !els.addCatSheet.hidden) {
+      e.preventDefault();
+      els.btnSaveCat?.click();
+    } else if (els.addBankSheet && !els.addBankSheet.hidden) {
+      e.preventDefault();
+      els.btnSaveBank?.click();
+    } else if (currentView === "expense-form") {
+      e.preventDefault();
+      els.expenseForm?.requestSubmit();
+    } else if (currentView === "form") {
+      e.preventDefault();
+      els.loanForm?.requestSubmit();
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (
+      e.key === STORAGE_KEY ||
+      e.key === EXPENSES_KEY ||
+      e.key === BUDGET_KEY ||
+      e.key === CUSTOM_CATS_KEY ||
+      e.key === CUSTOM_BANKS_KEY
+    ) {
+      loans = loadLoans();
+      expenses = loadExpenses();
+      monthlyBudget = loadBudget();
+      customCategories = loadCustomCategories();
+      customBanks = loadCustomBanks();
+      renderCategoryPills();
+      renderBankPills();
+      renderExpensesView();
+      renderDashboard();
+    }
+  });
+
   // —— Boot ——
 
   try {
@@ -3086,7 +3632,9 @@
   expenses = loadExpenses();
   monthlyBudget = loadBudget();
   customCategories = loadCustomCategories();
+  customBanks = loadCustomBanks();
   renderCategoryPills();
-  showView("dashboard");
+  renderBankPills();
+  showView("expenses");
   checkSyncHash();
 })();

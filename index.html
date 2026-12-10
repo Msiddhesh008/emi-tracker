@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=31" />
+    <link rel="stylesheet" href="styles.css?v=48" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -87,7 +87,7 @@
             </div>
           </div>
 
-          <div class="panel-card panel-card-dark home-expense-card" id="home-expense-card" role="button" tabindex="0">
+          <!-- <div class="panel-card panel-card-dark home-expense-card" id="home-expense-card" role="button" tabindex="0">
             <div class="panel-head">
               <div>
                 <span class="label">Daily spend · <span id="home-exp-month">This month</span></span>
@@ -104,7 +104,7 @@
               <span id="home-exp-sub">Tap to view or log daily expenses</span>
               <span class="home-exp-link">Open &rarr;</span>
             </div>
-          </div>
+          </div> -->
 
           <div class="panel-card" id="paid-chart-card">
             <div class="panel-head">
@@ -416,6 +416,31 @@
               </div>
             </div>
           </div>
+          <div class="insights-grid" id="exp-insights-grid" aria-label="Monthly expense insights">
+            <div class="insight-tile">
+              <span class="insight-label">Avg / day</span>
+              <strong class="insight-val" id="ins-avg-day">₹0</strong>
+              <span class="insight-sub" id="ins-avg-sub">0 active days</span>
+            </div>
+          
+            <div class="insight-tile insight-tile-mono">
+              <span class="insight-label">Net flow</span>
+              <strong class="insight-val" id="ins-net-flow">₹0</strong>
+              <span class="insight-sub" id="ins-net-sub">0 entries</span>
+            </div>
+
+            <div class="insight-tile insight-tile-mono insight-tile-gray">
+              <span class="insight-label">vs Last month</span>
+              <strong class="insight-val" id="ins-vs-prev">—</strong>
+              <span class="insight-sub" id="ins-vs-sub">No prior data</span>
+            </div>
+            <div class="insight-tile">
+              <span class="insight-label">Peak day</span>
+              <strong class="insight-val" id="ins-peak-day">—</strong>
+              <span class="insight-sub" id="ins-peak-sub">No spend yet</span>
+            </div>
+         
+          </div>
 
           <div class="month-nav" aria-label="Select month">
             <button type="button" class="btn btn-ghost btn-icon" id="btn-exp-prev" aria-label="Previous month" title="Previous month">
@@ -427,11 +452,12 @@
             </button>
           </div>
 
+      
           <div class="panel-card panel-card-dark" id="exp-daily-card">
             <div class="panel-head">
               <div>
                 <span class="label">Daily spend</span>
-                <p class="panel-sub">Tap a bar to inspect a day's total</p>
+                <p class="panel-sub">Tap a point to inspect a day's total</p>
               </div>
               <div class="hero-notch">
                 <span class="hero-pill" id="exp-daily-readout">—</span>
@@ -449,6 +475,26 @@
             </div>
             <div class="lender-bars" id="expense-category-chart"></div>
           </div>
+
+          <!-- <div class="panel-card" id="exp-mode-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Payment mode split</span>
+                <p class="panel-sub">UPI vs Card vs Cash</p>
+              </div>
+            </div>
+            <div class="split-chart" id="expense-mode-chart"></div>
+          </div> -->
+
+          <!-- <div class="panel-card" id="exp-bank-card">
+            <div class="panel-head">
+              <div>
+                <span class="label">Spend by bank</span>
+                <p class="panel-sub">Breakdown across your banks</p>
+              </div>
+            </div>
+            <div class="lender-bars" id="expense-bank-chart"></div>
+          </div> -->
 
           <div class="filter-pills category-pills" id="exp-cat-filters" role="tablist" aria-label="Filter by category">
             <button type="button" class="filter-pill is-active" data-cat="all" role="tab" aria-selected="true">All</button>
@@ -524,6 +570,11 @@
                   <span>Cash</span>
                 </button>
               </div>
+            </div>
+
+            <div class="field">
+              <label>Bank</label>
+              <div class="pill-select" id="exp-form-banks" role="radiogroup" aria-label="Bank"></div>
             </div>
 
             <div class="field">
@@ -670,9 +721,22 @@
 
       <!-- Fixed Bottom Dock -->
       <nav class="bottom-dock" aria-label="App navigation">
-        <button type="button" class="dock-item is-active" id="dock-home" aria-label="Overview">
+        <button type="button" class="dock-item is-active" id="dock-expenses" aria-label="Expenses">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z" />
+          </svg>
+        </button>
+
+        <button type="button" class="dock-item" id="dock-home" aria-label="Overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" />
+            <path d="M16 12h4M8 9h4" />
+          </svg>
+        </button>
+
+        <button type="button" class="dock-item dock-item-add" id="dock-add" aria-label="Add Expense or EMI">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
 
@@ -683,20 +747,8 @@
           </svg>
         </button>
 
-        <button type="button" class="dock-item dock-item-add" id="dock-add" aria-label="Add Expense or EMI">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
-
         
 
-        <button type="button" class="dock-item" id="dock-expenses" aria-label="Expenses">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" />
-            <path d="M16 12h4M8 9h4" />
-          </svg>
-        </button>
         <button type="button" class="dock-item" id="dock-settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
@@ -774,6 +826,40 @@
         </div>
       </div>
 
+      <!-- Add Custom Bank Bottom Sheet -->
+      <div class="sheet-backdrop" id="add-bank-sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bank-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <div>
+              <h2 id="bank-sheet-title">Your banks</h2>
+              <p>Tap to select the banks you use, or add a custom one.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-close-bank-sheet" aria-label="Close" title="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div class="field" id="my-banks-field" hidden>
+            <label>Your banks (tap × to remove)</label>
+            <div class="pill-select" id="my-banks-list"></div>
+          </div>
+          <div class="field" style="margin-top:0.85rem">
+            <label>Popular banks</label>
+            <div class="pill-select" id="bank-preset-grid"></div>
+          </div>
+          <div class="field" style="margin-top:0.85rem">
+            <label for="new-bank-input">Or add custom bank</label>
+            <input type="text" id="new-bank-input" placeholder="e.g. IndusInd, Canara, Paytm" maxlength="24" />
+          </div>
+          <div class="form-actions" style="margin-top:1rem">
+            <button type="button" class="btn btn-primary" id="btn-save-bank">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Add Bank</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Quick '+' Chooser Bottom Sheet -->
       <div class="sheet-backdrop" id="add-chooser-sheet" hidden>
         <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
@@ -818,7 +904,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=28"></script>
+    <script src="app.js?v=43"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>
