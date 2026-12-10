@@ -3631,7 +3631,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   els.dockAdd?.addEventListener("click", () => {
-    if (currentView === "expenses") {
+    if (currentView === "expenses" || currentView === "transactions") {
       openAddExpenseForm();
     } else {
       openAddChooser();
