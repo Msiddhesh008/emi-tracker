@@ -2869,13 +2869,24 @@
         );
         const daySign = dayNet > 0 ? "+" : dayNet < 0 ? "-" : "";
         const dayCls = dayNet > 0 ? "amt-income" : dayNet < 0 ? "amt-expense" : "";
+        const shortDate = (() => {
+          const [y, m, d] = String(date || "").split("-").map(Number);
+          if (!y || !m || !d) return "";
+          const dt = new Date(y, m - 1, d);
+          return dt.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          });
+        })();
         const rows = items
           .map((e) => {
             const isIncome = e.type === "income";
             const catLabel = getCategoryLabel(e.category);
             const hasNote = Boolean(e.note && e.note.trim());
-            const title = hasNote ? escapeHtml(e.note) : escapeHtml(catLabel);
-            const catSub = hasNote ? `<span>${escapeHtml(catLabel)}</span>` : "";
+            const noteLine = hasNote
+              ? `<span class="expense-item-note">${escapeHtml(e.note.trim())}</span>`
+              : "";
             const bankBadge =
               e.bank && e.bank.trim()
                 ? `<span class="mode-badge">${renderBankLogoSvg(e.bank, "mode-icon")}<span>${escapeHtml(getBankLabel(e.bank.trim()))}</span></span>`
@@ -2885,17 +2896,20 @@
             return `
               <button type="button" class="expense-item" data-exp-id="${e.id}">
                 <div class="expense-item-main">
-                  <span class="exp-item-icon-wrap">${renderCatIconSvg(getCategoryIconKey(e.category), "")}</span>
+                  <span class="exp-item-icon-wrap${isIncome ? " is-income" : ""}">${renderCatIconSvg(getCategoryIconKey(e.category), "")}</span>
                   <div class="expense-item-left">
-                    <span class="expense-item-title">${title}</span>
-                    <span class="expense-item-meta">
-                      ${catSub}
+                    <span class="expense-item-title-row">
+                      <span class="expense-item-title">${escapeHtml(catLabel)}</span>
                       <span class="mode-badge">${renderModeIconSvg(e.mode || "upi")}<span>${escapeHtml(e.mode || "upi")}</span></span>
                       ${bankBadge}
                     </span>
+                    ${noteLine}
                   </div>
                 </div>
-                <strong class="expense-item-amt ${amtCls}">${amtPrefix}${formatINR(e.amount)}</strong>
+                <div class="expense-item-right">
+                  <strong class="expense-item-amt ${amtCls}">${amtPrefix}${formatINR(e.amount)}</strong>
+                  <span class="expense-item-date">${escapeHtml(shortDate)}</span>
+                </div>
               </button>
             `;
           })
