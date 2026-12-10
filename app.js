@@ -6,6 +6,7 @@
   const BUDGET_KEY = "emi-tracker-budget";
   const CUSTOM_CATS_KEY = "emi-tracker-categories";
   const CUSTOM_BANKS_KEY = "emi-tracker-banks";
+  const PROFILE_KEY = "emi-tracker-profile";
   const ACCENT_KEY = "emi-tracker-accent";
   const THEME_KEY = "emi-tracker-theme";
 
@@ -122,6 +123,41 @@
     viewForm: document.getElementById("view-form"),
     viewDetail: document.getElementById("view-detail"),
     viewSettings: document.getElementById("view-settings"),
+    viewProfile: document.getElementById("view-profile"),
+    btnCloseProfile: document.getElementById("btn-close-profile"),
+    btnChangeAvatar: document.getElementById("btn-change-avatar"),
+    btnRemoveAvatar: document.getElementById("btn-remove-avatar"),
+    profPhotoActions: document.getElementById("prof-photo-actions"),
+    profileAvatarInput: document.getElementById("profile-avatar-input"),
+    profAvatarInitial: document.getElementById("prof-avatar-initial"),
+    profAvatarImg: document.getElementById("prof-avatar-img"),
+    profDisplayName: document.getElementById("prof-display-name"),
+    profBadge: document.getElementById("prof-badge"),
+    profDisplaySub: document.getElementById("prof-display-sub"),
+    profileForm: document.getElementById("profile-form"),
+    profName: document.getElementById("prof-name"),
+    profEmail: document.getElementById("prof-email"),
+    profPhone: document.getElementById("prof-phone"),
+    profDob: document.getElementById("prof-dob"),
+    profCity: document.getElementById("prof-city"),
+    profOccupation: document.getElementById("prof-occupation"),
+    profIncome: document.getElementById("prof-income"),
+    btnPickStartDate: document.getElementById("btn-pick-start-date"),
+    startDateDisplay: document.getElementById("start-date-display"),
+    btnPickProfDob: document.getElementById("btn-pick-prof-dob"),
+    profDobDisplay: document.getElementById("prof-dob-display"),
+    datePickerSheet: document.getElementById("date-picker-sheet"),
+    dpTitle: document.getElementById("dp-title"),
+    btnCloseDp: document.getElementById("btn-close-dp"),
+    btnDpPrev: document.getElementById("btn-dp-prev"),
+    btnDpNext: document.getElementById("btn-dp-next"),
+    dpMonthSelect: document.getElementById("dp-month-select"),
+    dpYearSelect: document.getElementById("dp-year-select"),
+    dpGrid: document.getElementById("dp-grid"),
+    btnDpClear: document.getElementById("btn-dp-clear"),
+    btnDpToday: document.getElementById("btn-dp-today"),
+    profileSavedToast: document.getElementById("profile-saved-toast"),
+    btnResetProfile: document.getElementById("btn-reset-profile"),
     btnBack: document.getElementById("btn-back"),
     btnInstall: document.getElementById("btn-install"),
     topbarSub: document.getElementById("topbar-sub"),
@@ -175,6 +211,15 @@
     expenseBankChart: document.getElementById("expense-bank-chart"),
     expenseList: document.getElementById("expense-list"),
     emptyExpenses: document.getElementById("empty-expenses"),
+    viewTransactions: document.getElementById("view-transactions"),
+    expHeroCard: document.getElementById("exp-hero-card"),
+    transactionsList: document.getElementById("transactions-list"),
+    emptyTransactions: document.getElementById("empty-transactions"),
+    txSummary: document.getElementById("tx-summary"),
+    txTotalOut: document.getElementById("tx-total-out"),
+    txTotalIn: document.getElementById("tx-total-in"),
+    txCount: document.getElementById("tx-count"),
+    txTypeFilters: document.getElementById("tx-type-filters"),
     expenseForm: document.getElementById("expense-form"),
     expFormTitle: document.getElementById("exp-form-title"),
     expenseId: document.getElementById("expense-id"),
@@ -355,6 +400,9 @@
   }
   let expenseMonthYM = todayISO().slice(0, 7);
   let expenseCatFilter = "all";
+  // Transactions history screen: type filter ("all" | "expense" | "income") and where the expense form returns to
+  let txTypeFilter = "all";
+  let expenseFormReturnView = "expenses";
   let activeExpenseId = null;
   let selectedExpType = "expense";
   let selectedExpCat = "food";
@@ -978,8 +1026,10 @@
     if (els.viewSchedule) els.viewSchedule.hidden = view !== "schedule";
     if (els.viewLoans) els.viewLoans.hidden = view !== "loans";
     if (els.viewExpenses) els.viewExpenses.hidden = view !== "expenses";
+    if (els.viewTransactions) els.viewTransactions.hidden = view !== "transactions";
     if (els.viewExpenseForm) els.viewExpenseForm.hidden = view !== "expense-form";
     if (els.viewSettings) els.viewSettings.hidden = view !== "settings";
+    if (els.viewProfile) els.viewProfile.hidden = view !== "profile";
     els.viewForm.hidden = view !== "form";
     els.viewDetail.hidden = view !== "detail";
     if (els.btnBack) {
@@ -990,7 +1040,10 @@
         view === "settings";
     }
     els.dockHome?.classList.toggle("is-active", view === "dashboard");
-    els.dockExpenses?.classList.toggle("is-active", view === "expenses" || view === "expense-form");
+    els.dockExpenses?.classList.toggle(
+      "is-active",
+      view === "expenses" || view === "expense-form" || view === "transactions"
+    );
     els.dockSchedule?.classList.toggle(
       "is-active",
       view === "schedule" || view === "loans" || view === "detail"
@@ -1003,6 +1056,9 @@
     } else if (view === "expenses") {
       if (els.topbarSub) els.topbarSub.textContent = "Daily expenses";
       renderExpensesView();
+    } else if (view === "transactions") {
+      if (els.topbarSub) els.topbarSub.textContent = "All transactions";
+      renderTransactionsView();
     } else if (view === "schedule") {
       if (els.topbarSub) els.topbarSub.textContent = "Upcoming schedule";
       renderMonthlyDeductions();
@@ -1019,6 +1075,9 @@
           })
           .catch(() => {});
       }
+    } else if (view === "profile") {
+      if (els.topbarSub) els.topbarSub.textContent = "Profile";
+      renderProfileView();
     } else if (view === "expense-form") {
       if (els.topbarSub) els.topbarSub.textContent = els.expenseId?.value ? "Edit expense" : "New expense";
     } else if (view === "form") {
@@ -1410,6 +1469,7 @@
     els.loanId.value = "";
     els.formError.hidden = true;
     els.startDate.value = todayISO();
+    syncStartDateDisplay();
     els.deductionDay.value = "5";
     updateEmiPreview();
     showView("form");
@@ -1428,6 +1488,7 @@
     els.tenureMonths.value = String(loan.tenureMonths);
     els.deductionDay.value = String(loan.deductionDay);
     els.startDate.value = loan.startDate;
+    syncStartDateDisplay();
     els.formError.hidden = true;
     updateEmiPreview();
     showView("form");
@@ -1765,6 +1826,14 @@
     }
   });
   els.btnBack?.addEventListener("click", () => {
+    if (currentView === "profile") {
+      showView(profileReturnView);
+      return;
+    }
+    if (currentView === "transactions") {
+      showView("expenses");
+      return;
+    }
     if (currentView === "form" && activeLoanId && findLoan(activeLoanId)) {
       openDetail(activeLoanId);
       return;
@@ -2747,14 +2816,21 @@
       .join("");
   }
 
-  function renderExpenseList(list) {
-    if (!els.expenseList || !els.emptyExpenses) return;
+  /**
+   * Renders grouped expense rows (by date) into a list container.
+   * Shared by the month-filtered Expenses list and the all-months Transactions list.
+   * @param {any[]} list
+   * @param {HTMLElement | null} [listEl]
+   * @param {HTMLElement | null} [emptyEl]
+   */
+  function renderExpenseList(list, listEl = els.expenseList, emptyEl = els.emptyExpenses) {
+    if (!listEl || !emptyEl) return;
     if (!list.length) {
-      els.expenseList.innerHTML = "";
-      els.emptyExpenses.hidden = false;
+      listEl.innerHTML = "";
+      emptyEl.hidden = false;
       return;
     }
-    els.emptyExpenses.hidden = true;
+    emptyEl.hidden = true;
 
     /** @type {Map<string, any[]>} */
     const grouped = new Map();
@@ -2819,13 +2895,40 @@
       })
       .join("");
 
-    els.expenseList.innerHTML = html;
-    els.expenseList.querySelectorAll(".expense-item").forEach((btn) => {
+    listEl.innerHTML = html;
+    listEl.querySelectorAll(".expense-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-exp-id");
         if (id) openEditExpenseForm(id);
       });
     });
+  }
+
+  // Renders the full transaction history (all months, expenses and income), grouped by date
+  function renderTransactionsView() {
+    if (!els.viewTransactions) return;
+    const everything = expenses.slice();
+    const isIncome = (/** @type {any} */ e) => e.type === "income";
+    const filtered =
+      txTypeFilter === "all"
+        ? everything
+        : everything.filter((e) => (txTypeFilter === "income" ? isIncome(e) : !isIncome(e)));
+
+    const totalOut = everything
+      .filter((e) => !isIncome(e))
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalIn = everything.filter(isIncome).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const monthCount = new Set(everything.map((e) => String(e.date || "").slice(0, 7))).size;
+
+    if (els.txTotalOut) els.txTotalOut.textContent = formatINR(totalOut);
+    if (els.txTotalIn) els.txTotalIn.textContent = formatINR(totalIn);
+    if (els.txCount) {
+      const n = everything.length;
+      const monthsLabel = `${monthCount} ${monthCount === 1 ? "month" : "months"}`;
+      els.txCount.textContent = `${n} ${n === 1 ? "entry" : "entries"} across ${monthsLabel}`;
+    }
+
+    renderExpenseList(filtered, els.transactionsList, els.emptyTransactions);
   }
 
   function renderCategoryPills() {
@@ -3000,6 +3103,7 @@
 
   function openAddExpenseForm() {
     activeExpenseId = null;
+    expenseFormReturnView = "expenses";
     if (els.expenseId) els.expenseId.value = "";
     if (els.expFormTitle) els.expFormTitle.textContent = "Add Expense";
     if (els.expAmount) els.expAmount.value = "";
@@ -3038,6 +3142,8 @@
     setExpFormMode(item.mode);
     setExpFormBank(item.bank || "");
     setExpenseDate(item.date);
+    // Remember where the edit was opened from so save/delete/done can return there
+    expenseFormReturnView = currentView === "transactions" ? "transactions" : "expenses";
     showView("expense-form");
   }
 
@@ -3111,7 +3217,7 @@
     expenseMonthYM = date.slice(0, 7);
 
     if (isEdit) {
-      showView("expenses");
+      showView(expenseFormReturnView);
     } else {
       renderExpensesView();
       renderDashboard();
@@ -3128,7 +3234,7 @@
     expenses = expenses.filter((e) => e.id !== activeExpenseId);
     activeExpenseId = null;
     saveExpenses(expenses);
-    showView("expenses");
+    showView(expenseFormReturnView);
   }
 
   function openAddChooser() {
@@ -3219,6 +3325,33 @@
     });
     renderExpensesView();
   });
+  // Spent hero card on Expenses opens the transactions history (mouse, touch, or keyboard).
+  // Clicks on inner buttons (e.g. Set budget) are ignored so they keep their own action.
+  els.expHeroCard?.addEventListener("click", (e) => {
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (target?.closest?.("button")) return;
+    showView("transactions");
+  });
+  els.expHeroCard?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      showView("transactions");
+    }
+  });
+
+  // Type filter on the Transactions screen: all, expenses only, or income only
+  els.txTypeFilters?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".filter-pill");
+    if (!btn) return;
+    txTypeFilter = btn.getAttribute("data-type") || "all";
+    els.txTypeFilters?.querySelectorAll(".filter-pill").forEach((el) => {
+      const active = el.getAttribute("data-type") === txTypeFilter;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-selected", String(active));
+    });
+    renderTransactionsView();
+  });
+
   let selectedNewCatIcon = "coffee";
 
   function renderCatIconGrid() {
@@ -3429,7 +3562,7 @@
     if (btn) setExpFormMode(btn.getAttribute("data-mode") || "upi");
   });
   els.expenseForm?.addEventListener("submit", onExpenseFormSubmit);
-  els.btnCancelExpense?.addEventListener("click", () => showView("expenses"));
+  els.btnCancelExpense?.addEventListener("click", () => showView(expenseFormReturnView));
   els.btnDeleteExpense?.addEventListener("click", deleteActiveExpense);
   els.btnCloseChooser?.addEventListener("click", closeAddChooser);
   els.addChooserSheet?.addEventListener("click", (e) => {
@@ -3596,7 +3729,408 @@
     } else if (currentView === "form") {
       e.preventDefault();
       els.loanForm?.requestSubmit();
+    } else if (currentView === "profile") {
+      e.preventDefault();
+      els.profileForm?.requestSubmit();
     }
+  });
+
+  // —— Profile Module (Static / LocalStorage, defaults to Guest) ——
+
+  const DEFAULT_PROFILE = {
+    name: "Guest",
+    email: "",
+    phone: "",
+    dob: "",
+    city: "",
+    occupation: "",
+    monthlyIncome: "",
+    avatar: "",
+  };
+
+  let userProfile = { ...DEFAULT_PROFILE };
+  let profileReturnView = "expenses";
+  let profileToastTimer = 0;
+
+  // Loads saved profile from localStorage or falls back to Guest defaults
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (!raw) return { ...DEFAULT_PROFILE };
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_PROFILE,
+        ...(parsed && typeof parsed === "object" ? parsed : {}),
+        name: String(parsed?.name || "Guest").trim() || "Guest",
+      };
+    } catch {
+      return { ...DEFAULT_PROFILE };
+    }
+  }
+
+  // Persists profile details to localStorage
+  function saveProfile(profile) {
+    userProfile = { ...DEFAULT_PROFILE, ...profile };
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  // Computes up to 2 uppercase initials from the user's name
+  function getProfileInitials(name) {
+    const clean = String(name || "Guest").trim();
+    if (!clean) return "G";
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return clean.slice(0, 1).toUpperCase();
+  }
+
+  // Returns true when profile is still the default Guest state
+  function isGuestProfile(p) {
+    return (
+      String(p.name || "Guest").trim().toLowerCase() === "guest" &&
+      !p.email &&
+      !p.phone &&
+      !p.city &&
+      !p.occupation &&
+      !p.avatar
+    );
+  }
+
+  // Syncs all top-right header profile avatar buttons with current name/photo
+  function renderProfileAvatars() {
+    const initials = getProfileInitials(userProfile.name);
+    const hasImg = Boolean(userProfile.avatar);
+    document.querySelectorAll(".profile-avatar-btn").forEach((btn) => {
+      const initEl = btn.querySelector(".profile-avatar-initial");
+      const imgEl = btn.querySelector(".profile-avatar-img");
+      if (initEl) {
+        initEl.textContent = initials;
+        initEl.hidden = hasImg;
+      }
+      if (imgEl) {
+        if (hasImg) {
+          imgEl.setAttribute("src", userProfile.avatar);
+          imgEl.hidden = false;
+        } else {
+          imgEl.removeAttribute("src");
+          imgEl.hidden = true;
+        }
+      }
+      btn.setAttribute("title", `${userProfile.name} · Profile`);
+    });
+  }
+
+  // Renders the Profile screen hero card and populates form inputs
+  function renderProfileView() {
+    const p = userProfile;
+    const initials = getProfileInitials(p.name);
+    const hasImg = Boolean(p.avatar);
+    const guest = isGuestProfile(p);
+
+    if (els.profAvatarInitial) {
+      els.profAvatarInitial.textContent = initials;
+      els.profAvatarInitial.hidden = hasImg;
+    }
+    if (els.profAvatarImg) {
+      if (hasImg) {
+        els.profAvatarImg.setAttribute("src", p.avatar);
+        els.profAvatarImg.hidden = false;
+      } else {
+        els.profAvatarImg.removeAttribute("src");
+        els.profAvatarImg.hidden = true;
+      }
+    }
+    if (els.profPhotoActions) els.profPhotoActions.hidden = !hasImg;
+    if (els.profDisplayName) els.profDisplayName.textContent = p.name || "Guest";
+    if (els.profBadge) els.profBadge.textContent = guest ? "Guest Account" : "Personal Profile";
+    if (els.profDisplaySub) {
+      const parts = [p.occupation, p.city, p.email].filter(Boolean);
+      els.profDisplaySub.textContent = parts.length ? parts.join(" · ") : "Tap below to add your details";
+    }
+
+    if (els.profName) els.profName.value = p.name || "Guest";
+    if (els.profEmail) els.profEmail.value = p.email || "";
+    if (els.profPhone) els.profPhone.value = p.phone || "";
+    if (els.profDob) els.profDob.value = p.dob || "";
+    syncProfDobDisplay();
+    if (els.profCity) els.profCity.value = p.city || "";
+    if (els.profOccupation) els.profOccupation.value = p.occupation || "";
+    if (els.profIncome) els.profIncome.value = p.monthlyIncome ? formatIndianInput(String(p.monthlyIncome)) : "";
+  }
+
+  // Displays a brief confirmation toast on the Profile screen
+  function showProfileToast(msg) {
+    if (!els.profileSavedToast) return;
+    els.profileSavedToast.textContent = msg;
+    els.profileSavedToast.hidden = false;
+    if (profileToastTimer) clearTimeout(profileToastTimer);
+    profileToastTimer = window.setTimeout(() => {
+      if (els.profileSavedToast) els.profileSavedToast.hidden = true;
+    }, 2400);
+  }
+
+  // Opens Profile screen and remembers the view to return to
+  function openProfileView() {
+    if (currentView !== "profile") {
+      profileReturnView = currentView || "expenses";
+    }
+    showView("profile");
+  }
+
+  document.querySelectorAll(".profile-avatar-btn").forEach((btn) => {
+    btn.addEventListener("click", openProfileView);
+  });
+
+  els.btnCloseProfile?.addEventListener("click", () => {
+    showView(profileReturnView || "expenses");
+  });
+
+  els.btnChangeAvatar?.addEventListener("click", () => {
+    els.profileAvatarInput?.click();
+  });
+
+  els.profileAvatarInput?.addEventListener("change", (e) => {
+    const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        saveProfile({ ...userProfile, avatar: dataUrl });
+        renderProfileAvatars();
+        renderProfileView();
+        showProfileToast("Profile photo updated");
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+    /** @type {HTMLInputElement} */ (e.target).value = "";
+  });
+
+  els.btnRemoveAvatar?.addEventListener("click", () => {
+    saveProfile({ ...userProfile, avatar: "" });
+    renderProfileAvatars();
+    renderProfileView();
+    showProfileToast("Profile photo removed");
+  });
+
+  els.profileForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = String(els.profName?.value || "").trim() || "Guest";
+    saveProfile({
+      ...userProfile,
+      name,
+      email: String(els.profEmail?.value || "").trim(),
+      phone: String(els.profPhone?.value || "").trim(),
+      dob: String(els.profDob?.value || "").trim(),
+      city: String(els.profCity?.value || "").trim(),
+      occupation: String(els.profOccupation?.value || "").trim(),
+      monthlyIncome: els.profIncome?.value ? formatIndianInput(String(els.profIncome.value)) : "",
+    });
+    renderProfileAvatars();
+    renderProfileView();
+    showProfileToast("Profile saved");
+  });
+
+  els.btnResetProfile?.addEventListener("click", () => {
+    if (!window.confirm("Reset profile back to Guest?")) return;
+    saveProfile({ ...DEFAULT_PROFILE });
+    renderProfileAvatars();
+    renderProfileView();
+    showProfileToast("Reset to Guest");
+  });
+
+  // Indian comma formatting for Profile Monthly Income input
+  els.profIncome?.addEventListener("input", () => {
+    const raw = els.profIncome.value;
+    const formatted = formatIndianInput(raw);
+    if (raw !== formatted) els.profIncome.value = formatted;
+  });
+
+  // —— Shared Custom Date Picker Sheet (Loan First Due Date & Profile DOB) ——
+
+  /** @type {{ inputEl: HTMLInputElement | null, onSelect: (iso: string) => void, allowClear: boolean } | null} */
+  let activeDatePicker = null;
+  let dpViewYear = Number(todayISO().slice(0, 4));
+  let dpViewMonth = Number(todayISO().slice(5, 7));
+
+  // Formats an ISO date (YYYY-MM-DD) for display on custom date trigger buttons
+  function formatDateTriggerLabel(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Pick date";
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  // Syncs the Loan form First due date button label with the hidden input
+  function syncStartDateDisplay() {
+    if (!els.startDateDisplay) return;
+    const val = els.startDate?.value || "";
+    els.startDateDisplay.textContent = formatDateTriggerLabel(val);
+    els.btnPickStartDate?.classList.toggle("is-empty", !val);
+  }
+
+  // Syncs the Profile DOB button label with the hidden input
+  function syncProfDobDisplay() {
+    if (!els.profDobDisplay) return;
+    const val = els.profDob?.value || "";
+    els.profDobDisplay.textContent = formatDateTriggerLabel(val);
+    els.btnPickProfDob?.classList.toggle("is-empty", !val);
+  }
+
+  // Populates the year dropdown once (1930 to current year + 25)
+  function ensureDatePickerYears() {
+    if (!els.dpYearSelect || els.dpYearSelect.options.length > 0) return;
+    const maxYear = new Date().getFullYear() + 25;
+    const frag = document.createDocumentFragment();
+    for (let y = maxYear; y >= 1930; y--) {
+      const opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = String(y);
+      frag.appendChild(opt);
+    }
+    els.dpYearSelect.appendChild(frag);
+  }
+
+  // Renders the custom date picker calendar grid for dpViewYear / dpViewMonth
+  function renderDatePicker() {
+    if (!els.dpGrid) return;
+    ensureDatePickerYears();
+    if (els.dpMonthSelect) els.dpMonthSelect.value = String(dpViewMonth);
+    if (els.dpYearSelect) els.dpYearSelect.value = String(dpViewYear);
+
+    const firstDow = new Date(dpViewYear, dpViewMonth - 1, 1).getDay();
+    const daysInMonth = new Date(dpViewYear, dpViewMonth, 0).getDate();
+    const selected = activeDatePicker?.inputEl?.value || "";
+    const today = todayISO();
+
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) {
+      cells.push(`<span class="cal-day cal-day-empty"></span>`);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${dpViewYear}-${String(dpViewMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const cls = [
+        "cal-day",
+        iso === today ? "is-today" : "",
+        iso === selected ? "is-selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      cells.push(`<button type="button" class="${cls}" data-dp-iso="${iso}">${day}</button>`);
+    }
+    els.dpGrid.innerHTML = cells.join("");
+  }
+
+  // Opens the custom date picker sheet bound to a target hidden input
+  function openDatePicker({ title, inputEl, allowClear, onSelect }) {
+    if (!els.datePickerSheet) return;
+    activeDatePicker = { inputEl, allowClear: Boolean(allowClear), onSelect };
+    const seed = inputEl?.value && /^\d{4}-\d{2}-\d{2}$/.test(inputEl.value) ? inputEl.value : todayISO();
+    dpViewYear = Number(seed.slice(0, 4));
+    dpViewMonth = Number(seed.slice(5, 7));
+    if (els.dpTitle) els.dpTitle.textContent = title || "Select date";
+    if (els.btnDpClear) els.btnDpClear.hidden = !allowClear;
+    renderDatePicker();
+    els.datePickerSheet.hidden = false;
+  }
+
+  // Closes the custom date picker sheet
+  function closeDatePicker() {
+    if (els.datePickerSheet) els.datePickerSheet.hidden = true;
+    activeDatePicker = null;
+  }
+
+  els.btnPickStartDate?.addEventListener("click", () => {
+    openDatePicker({
+      title: "First due date",
+      inputEl: /** @type {HTMLInputElement | null} */ (els.startDate),
+      allowClear: false,
+      onSelect: (iso) => {
+        if (els.startDate) els.startDate.value = iso;
+        syncStartDateDisplay();
+        updateEmiPreview();
+      },
+    });
+  });
+
+  els.btnPickProfDob?.addEventListener("click", () => {
+    openDatePicker({
+      title: "Date of Birth",
+      inputEl: /** @type {HTMLInputElement | null} */ (els.profDob),
+      allowClear: true,
+      onSelect: (iso) => {
+        if (els.profDob) els.profDob.value = iso;
+        syncProfDobDisplay();
+      },
+    });
+  });
+
+  els.btnCloseDp?.addEventListener("click", closeDatePicker);
+  els.datePickerSheet?.addEventListener("click", (e) => {
+    if (e.target === els.datePickerSheet) closeDatePicker();
+  });
+
+  els.btnDpPrev?.addEventListener("click", () => {
+    dpViewMonth -= 1;
+    if (dpViewMonth < 1) {
+      dpViewMonth = 12;
+      dpViewYear -= 1;
+    }
+    renderDatePicker();
+  });
+
+  els.btnDpNext?.addEventListener("click", () => {
+    dpViewMonth += 1;
+    if (dpViewMonth > 12) {
+      dpViewMonth = 1;
+      dpViewYear += 1;
+    }
+    renderDatePicker();
+  });
+
+  els.dpMonthSelect?.addEventListener("change", () => {
+    dpViewMonth = Number(els.dpMonthSelect.value) || 1;
+    renderDatePicker();
+  });
+
+  els.dpYearSelect?.addEventListener("change", () => {
+    dpViewYear = Number(els.dpYearSelect.value) || new Date().getFullYear();
+    renderDatePicker();
+  });
+
+  els.dpGrid?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.("[data-dp-iso]");
+    const iso = btn?.getAttribute("data-dp-iso");
+    if (!iso || !activeDatePicker) return;
+    activeDatePicker.onSelect(iso);
+    closeDatePicker();
+  });
+
+  els.btnDpToday?.addEventListener("click", () => {
+    if (!activeDatePicker) return;
+    activeDatePicker.onSelect(todayISO());
+    closeDatePicker();
+  });
+
+  els.btnDpClear?.addEventListener("click", () => {
+    if (!activeDatePicker) return;
+    activeDatePicker.onSelect("");
+    closeDatePicker();
   });
 
   window.addEventListener("storage", (e) => {
@@ -3605,16 +4139,21 @@
       e.key === EXPENSES_KEY ||
       e.key === BUDGET_KEY ||
       e.key === CUSTOM_CATS_KEY ||
-      e.key === CUSTOM_BANKS_KEY
+      e.key === CUSTOM_BANKS_KEY ||
+      e.key === PROFILE_KEY
     ) {
       loans = loadLoans();
       expenses = loadExpenses();
       monthlyBudget = loadBudget();
       customCategories = loadCustomCategories();
       customBanks = loadCustomBanks();
+      userProfile = loadProfile();
+      renderProfileAvatars();
+      if (currentView === "profile") renderProfileView();
       renderCategoryPills();
       renderBankPills();
       renderExpensesView();
+      if (currentView === "transactions") renderTransactionsView();
       renderDashboard();
     }
   });
@@ -3633,6 +4172,8 @@
   monthlyBudget = loadBudget();
   customCategories = loadCustomCategories();
   customBanks = loadCustomBanks();
+  userProfile = loadProfile();
+  renderProfileAvatars();
   renderCategoryPills();
   renderBankPills();
   showView("expenses");

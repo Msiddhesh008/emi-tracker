@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=48" />
+    <link rel="stylesheet" href="styles.css?v=53" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -37,9 +37,15 @@
       <main>
         <!-- Dashboard -->
         <section id="view-dashboard" class="view">
-          <div class="hero-strip">
-            <h1>EMI Tracker</h1>
-            <p>All your dues, one place</p>
+          <div class="hero-strip hero-strip-row">
+            <div>
+              <h1>EMI Tracker</h1>
+              <p>All your dues, one place</p>
+            </div>
+            <button type="button" class="profile-avatar-btn" aria-label="Open profile" title="Profile">
+              <span class="profile-avatar-initial">G</span>
+              <img class="profile-avatar-img" alt="Profile" hidden />
+            </button>
           </div>
 
           <div class="hero-panel" id="summary-grid">
@@ -293,10 +299,14 @@
                   required
                 />
               </label>
-              <label class="field">
+              <div class="field">
                 <span>First due date</span>
-                <input type="date" id="startDate" name="startDate" required />
-              </label>
+                <input type="hidden" id="startDate" name="startDate" />
+                <button type="button" class="date-trigger-btn" id="btn-pick-start-date" aria-label="Pick first due date">
+                  <span id="start-date-display">Pick date</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                </button>
+              </div>
             </div>
 
             <div class="emi-preview" id="emi-preview" aria-live="polite">
@@ -386,12 +396,18 @@
 
         <!-- Expenses -->
         <section id="view-expenses" class="view" hidden>
-          <div class="hero-strip">
-            <h1>Expenses</h1>
-            <p>Daily spend, budget &amp; categories</p>
+          <div class="hero-strip hero-strip-row">
+            <div>
+              <h1>Expenses</h1>
+              <p>Daily spend, budget &amp; categories</p>
+            </div>
+            <button type="button" class="profile-avatar-btn" aria-label="Open profile" title="Profile">
+              <span class="profile-avatar-initial">G</span>
+              <img class="profile-avatar-img" alt="Profile" hidden />
+            </button>
           </div>
 
-          <div class="hero-panel expense-hero">
+          <div class="hero-panel expense-hero" id="exp-hero-card" role="button" tabindex="0" aria-label="Open all transactions">
             <div class="hero-top">
               <div>
                 <span class="label" id="exp-month-label">Spent this month</span>
@@ -513,11 +529,49 @@
           </p>
         </section>
 
+        <!-- All Transactions (full history, all months) -->
+        <section id="view-transactions" class="view" hidden>
+          <div class="hero-strip">
+            <h1>Transactions</h1>
+            <p>Every expense and income, all months</p>
+          </div>
+
+          <div class="panel-card tx-summary-card" id="tx-summary">
+            <div class="tx-summary-row">
+              <div>
+                <span class="label">Money out</span>
+                <strong class="tx-summary-val amt-expense" id="tx-total-out">₹0</strong>
+              </div>
+              <div>
+                <span class="label">Money in</span>
+                <strong class="tx-summary-val amt-income" id="tx-total-in">₹0</strong>
+              </div>
+            </div>
+            <p class="panel-sub" id="tx-count">0 entries</p>
+          </div>
+
+          <div class="filter-pills" id="tx-type-filters" role="tablist" aria-label="Filter by type">
+            <button type="button" class="filter-pill is-active" data-type="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-pill" data-type="expense" role="tab" aria-selected="false">Expenses</button>
+            <button type="button" class="filter-pill" data-type="income" role="tab" aria-selected="false">Income</button>
+          </div>
+
+          <div id="transactions-list" class="expense-list"></div>
+          <p class="empty-state" id="empty-transactions" hidden>
+            No transactions yet. Tap + to add one.
+          </p>
+        </section>
+
         <!-- Add / Edit Expense -->
         <section id="view-expense-form" class="view" hidden>
-          <div class="hero-strip">
-            <h1 id="exp-form-title">Add Expense</h1>
-            <p>Log a daily spend in seconds</p>
+          <div class="hero-strip hero-strip-row">
+            <div>
+              <h1 id="exp-form-title">Add Expense</h1>
+              <p>Log a daily spend in seconds</p>
+            </div>
+            <button type="submit" form="expense-form" class="btn btn-primary btn-icon" id="btn-save-expense-top" aria-label="Save expense" title="Save (Ctrl+S)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+            </button>
           </div>
 
           <form id="expense-form" class="loan-form" novalidate>
@@ -618,8 +672,8 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
               <button type="submit" class="btn btn-primary" id="btn-save-expense">
-                <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                <span>Save</span>
+                <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+                <!-- <span>Save</span> -->
               </button>
             </div>
           </form>
@@ -716,6 +770,98 @@
             </div>
             <p class="data-status" id="data-status" hidden></p>
           </div>
+        </section>
+
+        <!-- Profile -->
+        <section id="view-profile" class="view" hidden>
+          <div class="hero-strip hero-strip-row">
+            <div>
+              <h1>Profile</h1>
+              <p>Your personal details</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-close-profile" aria-label="Close profile" title="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <div class="panel-card profile-hero-card">
+            <div class="profile-hero-top">
+              <button type="button" class="profile-avatar-lg" id="btn-change-avatar" aria-label="Change profile photo" title="Change photo">
+                <span class="profile-avatar-initial" id="prof-avatar-initial">G</span>
+                <img class="profile-avatar-img" id="prof-avatar-img" alt="Profile photo" hidden />
+                <span class="profile-avatar-cam" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+                </span>
+              </button>
+              <input type="file" id="profile-avatar-input" accept="image/*" hidden />
+              <div class="profile-hero-info">
+                <strong class="profile-display-name" id="prof-display-name">Guest</strong>
+                <span class="profile-badge" id="prof-badge">Guest Account</span>
+                <p class="panel-sub" id="prof-display-sub">Tap below to add your details</p>
+              </div>
+            </div>
+            <div class="profile-photo-actions" id="prof-photo-actions" hidden>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-avatar">Remove photo</button>
+            </div>
+          </div>
+
+          <form id="profile-form" class="loan-form" novalidate>
+            <div class="field">
+              <label for="prof-name">Full Name</label>
+              <input type="text" id="prof-name" placeholder="Guest" maxlength="40" autocomplete="name" />
+            </div>
+
+            <div class="field">
+              <label for="prof-email">Email</label>
+              <input type="email" id="prof-email" placeholder="guest@example.com" maxlength="80" autocomplete="email" />
+            </div>
+
+            <div class="field">
+              <label for="prof-phone">Phone</label>
+              <input type="tel" id="prof-phone" placeholder="+91 98765 43210" maxlength="20" autocomplete="tel" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="btn-pick-prof-dob">Date of Birth</label>
+                <input type="hidden" id="prof-dob" />
+                <button type="button" class="date-trigger-btn" id="btn-pick-prof-dob" aria-label="Pick date of birth">
+                  <span id="prof-dob-display">Pick date</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                </button>
+              </div>
+              <div class="field">
+                <label for="prof-city">City</label>
+                <input type="text" id="prof-city" placeholder="e.g. Mumbai" maxlength="40" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="prof-occupation">Occupation</label>
+              <input type="text" id="prof-occupation" placeholder="e.g. Software Engineer" maxlength="50" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="prof-income">Monthly Income (₹)</label>
+                <input type="text" id="prof-income" inputmode="decimal" placeholder="e.g. 75,000" />
+              </div>
+              <div class="field">
+                <label for="prof-currency">Currency</label>
+                <input type="text" id="prof-currency" value="INR (₹)" readonly />
+              </div>
+            </div>
+
+            <p class="exp-saved-toast" id="profile-saved-toast" hidden></p>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="btn-reset-profile">Reset to Guest</button>
+              <button type="submit" class="btn btn-primary" id="btn-save-profile">
+                <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+                <span>Save</span>
+              </button>
+            </div>
+          </form>
         </section>
       </main>
 
@@ -904,7 +1050,52 @@
       </div>
     </div>
 
-    <script src="app.js?v=43"></script>
+    <!-- Custom Date Picker Sheet (shared by Loan First Due Date & Profile DOB) -->
+    <div class="sheet-backdrop" id="date-picker-sheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dp-title">
+        <div class="sheet-head">
+          <h2 id="dp-title">Select date</h2>
+          <button type="button" class="btn-icon" id="btn-close-dp" aria-label="Close">×</button>
+        </div>
+        <div class="custom-cal dp-cal">
+          <div class="cal-head">
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-dp-prev" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <div class="dp-selects">
+              <select id="dp-month-select" class="dp-select" aria-label="Month">
+                <option value="1">Jan</option>
+                <option value="2">Feb</option>
+                <option value="3">Mar</option>
+                <option value="4">Apr</option>
+                <option value="5">May</option>
+                <option value="6">Jun</option>
+                <option value="7">Jul</option>
+                <option value="8">Aug</option>
+                <option value="9">Sep</option>
+                <option value="10">Oct</option>
+                <option value="11">Nov</option>
+                <option value="12">Dec</option>
+              </select>
+              <select id="dp-year-select" class="dp-select" aria-label="Year"></select>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-dp-next" aria-label="Next month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+          </div>
+          <div class="cal-grid" id="dp-grid"></div>
+        </div>
+        <div class="form-actions" style="margin-top:0.85rem;padding-bottom:0">
+          <button type="button" class="btn btn-ghost" id="btn-dp-clear">Clear</button>
+          <button type="button" class="btn btn-ghost" id="btn-dp-today">Today</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js?v=47"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>

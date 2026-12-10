@@ -678,6 +678,7 @@ input {
 
 .form-actions {
   display: flex;
+  align-items: center;
   gap: 0.65rem;
   justify-content: flex-end;
   margin-top: 0.35rem;
@@ -1900,6 +1901,48 @@ input {
   white-space: nowrap;
 }
 
+/* Spent hero card (Expenses) opens the transactions history */
+#exp-hero-card {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease;
+}
+
+#exp-hero-card:active {
+  transform: scale(0.99);
+}
+
+#exp-hero-card:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+/* Transactions screen summary (money out / money in / count) */
+.tx-summary-card {
+  margin-bottom: 0.85rem;
+}
+
+.tx-summary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.tx-summary-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.tx-summary-val {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
 .chooser-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2081,6 +2124,16 @@ input {
   height: 2.35rem;
   padding: 0;
   border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Expense form action row: Save pill matches the 2.35rem circle buttons so all three align */
+#btn-save-expense {
+  height: 2.35rem;
+  padding: 0 1.2rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2492,6 +2545,211 @@ input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Profile avatar button (top right of header) & Profile module */
+.profile-avatar-btn {
+  appearance: none;
+  position: relative;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--surface-dark);
+  color: var(--brand);
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: transform 0.14s ease, border-color 0.15s ease;
+  touch-action: manipulation;
+}
+
+.profile-avatar-btn:active {
+  transform: scale(0.94);
+}
+
+.profile-avatar-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-hero-card {
+  margin-bottom: 1rem;
+}
+
+.profile-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-avatar-lg {
+  appearance: none;
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--surface-dark);
+  color: var(--brand);
+  font-family: var(--display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.profile-avatar-cam {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+}
+
+.profile-avatar-cam svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-hero-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.profile-display-name {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.profile-photo-actions {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
+#btn-save-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* Custom date picker trigger button & sheet controls */
+.date-trigger-btn {
+  width: 100%;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.78rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  touch-action: manipulation;
+}
+
+.date-trigger-btn.is-empty {
+  color: var(--muted);
+}
+
+.date-trigger-btn svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.date-trigger-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.dp-cal {
+  margin-top: 0.25rem;
+}
+
+.dp-selects {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dp-select {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 @media (min-width: 480px) {
