@@ -209,10 +209,20 @@
     expenseCategoryChart: document.getElementById("expense-category-chart"),
     expenseModeChart: document.getElementById("expense-mode-chart"),
     expenseBankChart: document.getElementById("expense-bank-chart"),
+    expBankTotalBalance: document.getElementById("exp-bank-total-balance"),
+    bankBalanceList: document.getElementById("bank-balance-list"),
+    bankBalanceSheet: document.getElementById("bank-balance-sheet"),
+    bankBalTitle: document.getElementById("bank-bal-title"),
+    btnCloseBankBal: document.getElementById("btn-close-bank-bal"),
+    bankBalInput: document.getElementById("bank-bal-input"),
+    btnClearBankBal: document.getElementById("btn-clear-bank-bal"),
+    btnSaveBankBal: document.getElementById("btn-save-bank-bal"),
     expenseList: document.getElementById("expense-list"),
     emptyExpenses: document.getElementById("empty-expenses"),
     viewTransactions: document.getElementById("view-transactions"),
     expHeroCard: document.getElementById("exp-hero-card"),
+    txBankChips: document.getElementById("tx-bank-chips"),
+    txBankTotal: document.getElementById("tx-bank-total"),
     transactionsList: document.getElementById("transactions-list"),
     emptyTransactions: document.getElementById("empty-transactions"),
     txSummary: document.getElementById("tx-summary"),
@@ -373,7 +383,13 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed)
-        ? parsed.filter((b) => b && typeof b.id === "string" && typeof b.label === "string")
+        ? parsed
+            .filter((b) => b && typeof b.id === "string" && typeof b.label === "string")
+            .map((b) => ({
+              id: b.id,
+              label: b.label,
+              openingBalance: Number(b.openingBalance) || 0,
+            }))
         : [];
     } catch {
       return [];
@@ -1921,7 +1937,9 @@
       e.bank || "",
     ]);
     const catTuples = customCategories.map((c) => [c.id, c.label, c.icon || "tag"]);
-    const bankTuples = customBanks.map((b) => [b.id, b.label]);
+    const bankTuples = customBanks.map((b) =>
+      b.openingBalance ? [b.id, b.label, round2(Number(b.openingBalance) || 0)] : [b.id, b.label]
+    );
     const payload =
       expTuples.length || monthlyBudget > 0 || catTuples.length || bankTuples.length
         ? { v: 2, l: loanTuples, e: expTuples, b: monthlyBudget, c: catTuples, k: bankTuples }
@@ -2025,7 +2043,11 @@
         isV2 && Array.isArray(parsed.k)
           ? parsed.k
               .filter((bk) => Array.isArray(bk) && bk.length >= 2)
-              .map(([id, label]) => ({ id: String(id), label: String(label) }))
+              .map(([id, label, openingBalance]) => ({
+                id: String(id),
+                label: String(label),
+                openingBalance: Number(openingBalance) || 0,
+              }))
           : null,
     };
   }
@@ -2482,6 +2504,7 @@
     }
 
     renderExpenseInsights(filtered, activeSpent, activeTotal, incomeTotal);
+    renderBankBalancesCard();
     renderExpenseDailyChart(activeSpent);
     renderExpenseCategoryChart(spentMonth);
     renderExpenseModeChart(activeSpent);
@@ -2922,10 +2945,18 @@
 
     if (els.txTotalOut) els.txTotalOut.textContent = formatINR(totalOut);
     if (els.txTotalIn) els.txTotalIn.textContent = formatINR(totalIn);
+    // No transactions yet: hide the totals row and show plain text instead of zero pills
+    const hasData = everything.length > 0;
+    const totalsRow = els.txSummary?.querySelector(".tx-summary-row");
+    if (totalsRow) totalsRow.hidden = !hasData;
+    renderTxBankBalances();
+
     if (els.txCount) {
       const n = everything.length;
       const monthsLabel = `${monthCount} ${monthCount === 1 ? "month" : "months"}`;
-      els.txCount.textContent = `${n} ${n === 1 ? "entry" : "entries"} across ${monthsLabel}`;
+      els.txCount.textContent = hasData
+        ? `${n} ${n === 1 ? "entry" : "entries"} across ${monthsLabel}`
+        : "No transactions yet";
     }
 
     renderExpenseList(filtered, els.transactionsList, els.emptyTransactions);
@@ -3723,6 +3754,9 @@
     } else if (els.addBankSheet && !els.addBankSheet.hidden) {
       e.preventDefault();
       els.btnSaveBank?.click();
+    } else if (els.bankBalanceSheet && !els.bankBalanceSheet.hidden) {
+      e.preventDefault();
+      els.btnSaveBankBal?.click();
     } else if (currentView === "expense-form") {
       e.preventDefault();
       els.expenseForm?.requestSubmit();
@@ -3733,6 +3767,180 @@
       e.preventDefault();
       els.profileForm?.requestSubmit();
     }
+  });
+
+  // —— Per-Bank Account Balances (Opening Balance + Income - Expenses) ——
+
+  let activeBalanceBankId = "";
+
+  // Returns the saved opening balance for a bank ID (defaults to 0)
+  function getBankOpeningBalance(bankId) {
+    const found = customBanks.find((b) => b.id === bankId);
+    return found ? Number(found.openingBalance) || 0 : 0;
+  }
+
+  // Computes current balance for a bank across all logged transactions
+  function getBankBalance(bankId) {
+    let bal = getBankOpeningBalance(bankId);
+    for (const e of expenses) {
+      if ((e.bank || "").trim() !== bankId) continue;
+      const amt = Number(e.amount || 0);
+      bal += e.type === "income" ? amt : -amt;
+    }
+    return round2(bal);
+  }
+
+  // Returns every bank to show balances for: saved banks plus any bank IDs used in expenses
+  function getBalanceBankList() {
+    /** @type {Map<string, { id: string, label: string, openingBalance: number }>} */
+    const bankMap = new Map();
+    for (const b of customBanks) {
+      bankMap.set(b.id, { id: b.id, label: b.label, openingBalance: Number(b.openingBalance) || 0 });
+    }
+    for (const e of expenses) {
+      const id = (e.bank || "").trim();
+      if (id && !bankMap.has(id)) {
+        bankMap.set(id, { id, label: getBankLabel(id), openingBalance: 0 });
+      }
+    }
+    return Array.from(bankMap.values());
+  }
+
+  // Renders read-only bank balance chips on the Transactions screen (same numbers as the Expenses hero)
+  function renderTxBankBalances() {
+    if (!els.txBankChips) return;
+    const list = getBalanceBankList();
+    if (!list.length) {
+      if (els.txBankTotal) els.txBankTotal.textContent = "₹0";
+      els.txBankChips.innerHTML = `<span class="tx-bank-empty">No banks yet. Add one from an expense.</span>`;
+      return;
+    }
+    let combined = 0;
+    els.txBankChips.innerHTML = list
+      .map((b) => {
+        const bal = getBankBalance(b.id);
+        combined += bal;
+        const sign = bal < 0 ? "-" : "";
+        return `
+          <span class="hero-bank-chip">
+            <span class="hero-bank-chip-icon">${renderBankLogoSvg(b.id, "")}</span>
+            <span class="hero-bank-chip-name">${escapeHtml(b.label)}</span>
+            <strong class="hero-bank-chip-amt${bal < 0 ? " is-neg" : ""}">${sign}${formatINR(Math.abs(bal))}</strong>
+          </span>
+        `;
+      })
+      .join("");
+    if (els.txBankTotal) {
+      const totalSign = combined < 0 ? "-" : "";
+      els.txBankTotal.textContent = `${totalSign}${formatINR(Math.abs(round2(combined)))}`;
+    }
+  }
+
+  // Renders the Bank balances card on the Expenses screen
+  function renderBankBalancesCard() {
+    if (!els.bankBalanceList) return;
+    const list = getBalanceBankList();
+    if (!list.length) {
+      if (els.expBankTotalBalance) els.expBankTotalBalance.textContent = "₹0";
+      els.bankBalanceList.innerHTML = `
+        <button type="button" class="hero-bank-chip hero-bank-chip-empty" id="btn-add-bank-from-bal">
+          <span>+ Add banks to track balances</span>
+        </button>
+      `;
+      els.bankBalanceList
+        .querySelector("#btn-add-bank-from-bal")
+        ?.addEventListener("click", () => openAddBankSheet());
+      return;
+    }
+
+    let combined = 0;
+    const html = list
+      .map((b) => {
+        const bal = getBankBalance(b.id);
+        combined += bal;
+        const sign = bal < 0 ? "-" : "";
+        return `
+          <button type="button" class="hero-bank-chip" data-bal-bank="${escapeHtml(b.id)}" title="Tap to set opening balance">
+            <span class="hero-bank-chip-icon">${renderBankLogoSvg(b.id, "")}</span>
+            <span class="hero-bank-chip-name">${escapeHtml(b.label)}</span>
+            <strong class="hero-bank-chip-amt${bal < 0 ? " is-neg" : ""}">${sign}${formatINR(Math.abs(bal))}</strong>
+          </button>
+        `;
+      })
+      .join("");
+
+    if (els.expBankTotalBalance) {
+      const totalSign = combined < 0 ? "-" : "";
+      els.expBankTotalBalance.textContent = `${totalSign}${formatINR(Math.abs(round2(combined)))}`;
+    }
+    els.bankBalanceList.innerHTML = html;
+    els.bankBalanceList.querySelectorAll(".hero-bank-chip[data-bal-bank]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-bal-bank");
+        if (id) openBankBalanceSheet(id);
+      });
+    });
+  }
+
+  // Opens the opening balance sheet for a specific bank
+  function openBankBalanceSheet(bankId) {
+    if (!els.bankBalanceSheet) return;
+    activeBalanceBankId = bankId;
+    const label = getBankLabel(bankId);
+    const opening = getBankOpeningBalance(bankId);
+    if (els.bankBalTitle) els.bankBalTitle.textContent = `${label} · Opening balance`;
+    if (els.bankBalInput) {
+      els.bankBalInput.value = opening > 0 ? formatIndianInput(String(opening)) : "";
+    }
+    els.bankBalanceSheet.hidden = false;
+    window.setTimeout(() => els.bankBalInput?.focus(), 60);
+  }
+
+  // Closes the opening balance sheet
+  function closeBankBalanceSheet() {
+    if (els.bankBalanceSheet) els.bankBalanceSheet.hidden = true;
+    activeBalanceBankId = "";
+  }
+
+  els.bankBalInput?.addEventListener("input", () => {
+    const raw = els.bankBalInput.value;
+    const formatted = formatIndianInput(raw);
+    if (raw !== formatted) els.bankBalInput.value = formatted;
+  });
+
+  els.btnCloseBankBal?.addEventListener("click", closeBankBalanceSheet);
+  els.bankBalanceSheet?.addEventListener("click", (e) => {
+    if (e.target === els.bankBalanceSheet) closeBankBalanceSheet();
+  });
+
+  els.btnClearBankBal?.addEventListener("click", () => {
+    if (!activeBalanceBankId) return;
+    const found = customBanks.find((b) => b.id === activeBalanceBankId);
+    if (found) {
+      found.openingBalance = 0;
+      saveCustomBanks(customBanks);
+    }
+    closeBankBalanceSheet();
+    renderBankBalancesCard();
+  });
+
+  els.btnSaveBankBal?.addEventListener("click", () => {
+    if (!activeBalanceBankId) return;
+    const num = Number(String(els.bankBalInput?.value || "").replace(/,/g, "").trim()) || 0;
+    const val = Math.max(0, round2(num));
+    const found = customBanks.find((b) => b.id === activeBalanceBankId);
+    if (found) {
+      found.openingBalance = val;
+    } else {
+      customBanks.push({
+        id: activeBalanceBankId,
+        label: getBankLabel(activeBalanceBankId),
+        openingBalance: val,
+      });
+    }
+    saveCustomBanks(customBanks);
+    closeBankBalanceSheet();
+    renderBankBalancesCard();
   });
 
   // —— Profile Module (Static / LocalStorage, defaults to Guest) ——

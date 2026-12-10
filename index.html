@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=53" />
+    <link rel="stylesheet" href="styles.css?v=58" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -431,6 +431,14 @@
                 <button type="button" class="hero-budget-pill" id="btn-set-budget">Set budget</button>
               </div>
             </div>
+
+            <div class="hero-banks" id="exp-hero-banks">
+              <div class="hero-banks-head">
+                <span class="label">Bank balances</span>
+                <strong class="hero-banks-total" id="exp-bank-total-balance">₹0</strong>
+              </div>
+              <div class="hero-bank-chips" id="bank-balance-list"></div>
+            </div>
           </div>
           <div class="insights-grid" id="exp-insights-grid" aria-label="Monthly expense insights">
             <div class="insight-tile">
@@ -548,6 +556,14 @@
               </div>
             </div>
             <p class="panel-sub" id="tx-count">0 entries</p>
+
+            <div class="hero-banks" id="tx-bank-balances">
+              <div class="hero-banks-head">
+                <span class="label">Bank balances</span>
+                <strong class="hero-banks-total" id="tx-bank-total">₹0</strong>
+              </div>
+              <div class="hero-bank-chips" id="tx-bank-chips"></div>
+            </div>
           </div>
 
           <div class="filter-pills" id="tx-type-filters" role="tablist" aria-label="Filter by type">
@@ -1050,6 +1066,34 @@
       </div>
     </div>
 
+    <!-- Bank Opening Balance Sheet -->
+    <div class="sheet-backdrop" id="bank-balance-sheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bank-bal-title">
+        <div class="sheet-head">
+          <h2 id="bank-bal-title">Opening balance</h2>
+          <button type="button" class="btn-icon" id="btn-close-bank-bal" aria-label="Close">×</button>
+        </div>
+        <p class="sheet-sub" id="bank-bal-sub">Current balance = opening balance + income − expenses.</p>
+        <div class="field">
+          <label for="bank-bal-input">Opening balance (₹)</label>
+          <input
+            type="text"
+            inputmode="decimal"
+            id="bank-bal-input"
+            placeholder="e.g. 25,000"
+            autocomplete="off"
+          />
+        </div>
+        <div class="form-actions" style="margin-top:1rem;padding-bottom:0">
+          <button type="button" class="btn btn-ghost" id="btn-clear-bank-bal">Clear</button>
+          <button type="button" class="btn btn-primary" id="btn-save-bank-bal">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Custom Date Picker Sheet (shared by Loan First Due Date & Profile DOB) -->
     <div class="sheet-backdrop" id="date-picker-sheet" hidden>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dp-title">
@@ -1095,7 +1139,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=47"></script>
+    <script src="app.js?v=50"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>
