@@ -1945,12 +1945,15 @@ input {
   display: none;
 }
 
-.tx-summary-card .tx-summary-val.amt-income {
-  color: #15803d;
+/* Darker money colors on the accent card; higher specificity so dark-theme .amt-* rules don't override */
+:root .tx-summary-card .tx-summary-val.amt-income,
+:root[data-theme="dark"] .tx-summary-card .tx-summary-val.amt-income {
+  color: #166534;
 }
 
-.tx-summary-card .tx-summary-val.amt-expense {
-  color: #b91c1c;
+:root .tx-summary-card .tx-summary-val.amt-expense,
+:root[data-theme="dark"] .tx-summary-card .tx-summary-val.amt-expense {
+  color: #991b1b;
 }
 
 .tx-bank-empty {
