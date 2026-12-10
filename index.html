@@ -17,7 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=30" />
+    <link rel="stylesheet" href="styles.css?v=31" />
   </head>
   <body>
     <!-- <header class="topbar">
@@ -511,9 +511,18 @@
             <div class="field">
               <label>Payment mode</label>
               <div class="pill-select" id="exp-form-modes" role="radiogroup" aria-label="Payment mode">
-                <button type="button" class="filter-pill is-active" data-mode="upi" role="radio" aria-checked="true">UPI</button>
-                <button type="button" class="filter-pill" data-mode="card" role="radio" aria-checked="false">Card</button>
-                <button type="button" class="filter-pill" data-mode="cash" role="radio" aria-checked="false">Cash</button>
+                <button type="button" class="filter-pill is-active" data-mode="upi" role="radio" aria-checked="true">
+                  <svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
+                  <span>UPI</span>
+                </button>
+                <button type="button" class="filter-pill" data-mode="card" role="radio" aria-checked="false">
+                  <svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5" /><path d="M2 10h20M6 15h4" /></svg>
+                  <span>Card</span>
+                </button>
+                <button type="button" class="filter-pill" data-mode="cash" role="radio" aria-checked="false">
+                  <svg class="cat-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></svg>
+                  <span>Cash</span>
+                </button>
               </div>
             </div>
 
@@ -696,6 +705,45 @@
         </button>
       </nav>
 
+      <!-- Monthly Budget Bottom Sheet -->
+      <div class="sheet-backdrop" id="budget-sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="budget-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <div>
+              <h2 id="budget-sheet-title">Monthly budget</h2>
+              <p>Set a spending limit for daily expenses.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" id="btn-close-budget-sheet" aria-label="Close" title="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div class="field">
+            <label for="budget-input">Limit (₹)</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              id="budget-input"
+              placeholder="e.g. 30,000"
+              autocomplete="off"
+            />
+            <div class="quick-amounts" id="budget-presets">
+              <button type="button" class="quick-amt-chip" data-budget-preset="10000">₹10,000</button>
+              <button type="button" class="quick-amt-chip" data-budget-preset="20000">₹20,000</button>
+              <button type="button" class="quick-amt-chip" data-budget-preset="30000">₹30,000</button>
+              <button type="button" class="quick-amt-chip" data-budget-preset="50000">₹50,000</button>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:1rem">
+            <button type="button" class="btn btn-ghost" id="btn-clear-budget">Clear</button>
+            <button type="button" class="btn btn-primary" id="btn-save-budget">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Save</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Add Category Bottom Sheet -->
       <div class="sheet-backdrop" id="add-cat-sheet" hidden>
         <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title">
@@ -770,7 +818,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=26"></script>
+    <script src="app.js?v=28"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   </body>

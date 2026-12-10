@@ -80,6 +80,16 @@
     return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   }
 
+  function renderModeIconSvg(mode) {
+    if (mode === "card") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5" /><path d="M2 10h20M6 15h4" /></svg>';
+    }
+    if (mode === "cash") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>';
+  }
+
   /** @typedef {{
    *  installmentNo: number,
    *  dueDate: string,
@@ -133,6 +143,12 @@
     expMonthLabel: document.getElementById("exp-month-label"),
     expTotal: document.getElementById("exp-total"),
     btnSetBudget: document.getElementById("btn-set-budget"),
+    budgetSheet: document.getElementById("budget-sheet"),
+    btnCloseBudgetSheet: document.getElementById("btn-close-budget-sheet"),
+    budgetInput: document.getElementById("budget-input"),
+    budgetPresets: document.getElementById("budget-presets"),
+    btnClearBudget: document.getElementById("btn-clear-budget"),
+    btnSaveBudget: document.getElementById("btn-save-budget"),
     expBudgetLabel: document.getElementById("exp-budget-label"),
     expBudgetPct: document.getElementById("exp-budget-pct"),
     expBudgetBar: document.getElementById("exp-budget-bar"),
@@ -2422,7 +2438,7 @@
                     <span class="expense-item-title">${title}</span>
                     <span class="expense-item-meta">
                       ${catSub}
-                      <span class="mode-badge">${escapeHtml(e.mode || "upi")}</span>
+                      <span class="mode-badge">${renderModeIconSvg(e.mode || "upi")}<span>${escapeHtml(e.mode || "upi")}</span></span>
                     </span>
                   </div>
                 </div>
@@ -2697,16 +2713,59 @@
   els.btnLoansSchedule?.addEventListener("click", () => {
     showView("schedule");
   });
-  els.btnSetBudget?.addEventListener("click", () => {
-    const val = window.prompt(
-      "Enter monthly expense budget (₹). Leave 0 to clear:",
-      monthlyBudget > 0 ? String(monthlyBudget) : ""
-    );
-    if (val === null) return;
-    const num = Number(String(val).replace(/,/g, "").trim());
+  function openBudgetSheet() {
+    if (els.budgetInput) {
+      els.budgetInput.value = monthlyBudget > 0 ? formatIndianInput(String(monthlyBudget)) : "";
+    }
+    if (els.budgetSheet) els.budgetSheet.hidden = false;
+    els.budgetInput?.focus();
+  }
+
+  function closeBudgetSheet() {
+    if (els.budgetSheet) els.budgetSheet.hidden = true;
+  }
+
+  els.btnSetBudget?.addEventListener("click", openBudgetSheet);
+  els.btnCloseBudgetSheet?.addEventListener("click", closeBudgetSheet);
+  els.budgetSheet?.addEventListener("click", (e) => {
+    if (e.target === els.budgetSheet) closeBudgetSheet();
+  });
+  els.budgetInput?.addEventListener("input", () => {
+    const input = els.budgetInput;
+    const raw = input.value;
+    const caret = input.selectionStart ?? raw.length;
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/[^0-9.]/g, "").length;
+    const formatted = formatIndianInput(raw);
+    if (formatted !== raw) {
+      input.value = formatted;
+      let nextPos = 0;
+      let seen = 0;
+      while (nextPos < formatted.length && seen < digitsBeforeCaret) {
+        if (/[0-9.]/.test(formatted[nextPos])) seen++;
+        nextPos++;
+      }
+      input.setSelectionRange(nextPos, nextPos);
+    }
+  });
+  els.budgetPresets?.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.(".quick-amt-chip");
+    if (!btn || !els.budgetInput) return;
+    const val = btn.getAttribute("data-budget-preset");
+    if (val) els.budgetInput.value = formatIndianInput(val);
+  });
+  els.btnClearBudget?.addEventListener("click", () => {
+    saveBudget(0);
+    closeBudgetSheet();
+    renderExpensesView();
+    renderHomeExpenseSummary();
+  });
+  els.btnSaveBudget?.addEventListener("click", () => {
+    const num = Number(String(els.budgetInput?.value || "").replace(/,/g, "").trim());
     if (!Number.isFinite(num) || num < 0) return;
     saveBudget(num);
+    closeBudgetSheet();
     renderExpensesView();
+    renderHomeExpenseSummary();
   });
   els.btnExpPrev?.addEventListener("click", () => {
     expenseMonthYM = shiftMonthYM(expenseMonthYM, -1);
