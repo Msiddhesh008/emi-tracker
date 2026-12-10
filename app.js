@@ -2186,12 +2186,6 @@
       if (fromScanner) setDataStatus("No valid data found in QR code.", true);
       return false;
     }
-    const ok = window.confirm(
-      `Import ${loanCount} ${loanCount === 1 ? "EMI" : "EMIs"}${
-        incoming.expenses ? ` and ${expCount} ${expCount === 1 ? "expense" : "expenses"}` : ""
-      }? This will replace current data on this device.`
-    );
-    if (!ok) return false;
     loans = incoming.loans;
     saveLoans(loans);
     if (incoming.expenses) {
@@ -2212,7 +2206,7 @@
       renderBankPills();
     }
     if (fromScanner) closeBackupSheet();
-    showView("dashboard");
+    showView("expenses");
     return true;
   }
 
@@ -2297,7 +2291,7 @@
     try {
       await importFromSyncToken(token, false);
     } catch {
-      window.alert("This sync link is invalid or corrupted.");
+      setDataStatus("This sync link is invalid or corrupted.", true);
     } finally {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
